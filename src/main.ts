@@ -10,6 +10,7 @@ import { CatController } from './game/cat/controller'
 import { CatAnimator } from './game/cat/animator'
 import { createDebugCat } from './game/cat/placeholder'
 import { CameraRig } from './game/camera/rig'
+import { DebugOverlay } from './core/debug'
 import { Hud } from './ui/hud'
 
 const CAT_MODEL_URL = 'models/cat.glb'
@@ -84,6 +85,7 @@ async function main(): Promise<void> {
   }
 
   const scratchPos = { x: 0, y: 0, z: 0 }
+  const debug = new URLSearchParams(window.location.search).has('debug') ? new DebugOverlay() : null
 
   const loop = new Loop(
     () => input.poll(),
@@ -103,6 +105,12 @@ async function main(): Promise<void> {
       animator?.update(dt, cat.motion, cat.speed)
 
       renderer.render(level.scene, rig.camera)
+
+      debug?.update(dt, renderer, [
+        `pos ${cat.x.toFixed(2)} ${cat.y.toFixed(2)} ${cat.z.toFixed(2)}`,
+        `speed ${cat.speed.toFixed(2)}  ${cat.motion}  grounded ${cat.grounded ? 'y' : 'n'}`,
+        `yaw ${cat.yaw.toFixed(2)}  cam ${rig.yaw.toFixed(2)}`,
+      ])
     },
   )
 
