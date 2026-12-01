@@ -265,10 +265,71 @@ body.playing .touch {
 
 .touch-mode #hint {
   bottom: auto;
-  top: 3.2rem;
+  top: 4.4rem;
   right: 1rem;
   max-width: 55vw;
   text-align: right;
   font-size: 0.55rem;
   line-height: 1.5;
+}
+
+#win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(8, 7, 15, 0.55), rgba(8, 7, 15, 0.95));
+  pointer-events: auto;
+  animation: fadeIn 0.8s ease;
+}
+
+#win[hidden] {
+  display: none;
+}
+
+#win h2 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 4rem);
+  font-weight: 200;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 0 28px rgba(71, 242, 208, 0.45);
+}
+
+#win p {
+  margin: 0 0 1.4rem;
+  color: var(--dim);
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+#win button {
+  appearance: none;
+  border: 1px solid rgba(71, 242, 208, 0.5);
+  background: rgba(71, 242, 208, 0.06);
+  color: var(--ink);
+  padding: 0.8rem 2.6rem;
+  font: inherit;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+#win button:hover {
+  background: rgba(71, 242, 208, 0.16);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

@@ -87,3 +87,21 @@
 - Skutečná příčina: `.touch-move` a `.touch-look` měly `pointer-events: auto` přes celou obrazovku a `z-index: 30`, takže byly **nad tlačítkem Hrát**. Klepnutí na Hrát nikdy nedošlo k tlačítku → hra se vůbec nespustila.
 - Řešení: dotyková vrstva je `visibility: hidden` dokud není `body.playing`. Start hry je fail-safe (pointer lock v try/catch, `playing` se nastaví před ním).
 - Přidáno `?diag=1` — stav hry přímo na obrazovce (fps, dotyk, vstup, pozice, GPU) a overlay pro nezachycené chyby.
+
+### Session 1 — level Noční trh
+
+**Hotovo**
+- `levels/night-market.json` — deklarativní level: 29 boxů, 33 props, 4 světla, 3 checkpointy, cíl.
+- `src/game/level.ts` — builder: materiálové presety, props (bedna, sud, kontejner, stánek, lampa, cedule, potrubí, truhlík, lavička), statické collidery, BVH pro kameru, směrové světlo se stínem, které následuje hráče.
+- Tři zóny: ulička (5×14 m), trh (21×17 m), střechy (tři budovy s mezerami).
+- Checkpointy se ukládají do `localStorage` (`src/core/save.ts`), pád pod y = −2 respawnuje na poslední checkpoint.
+- Cíl na střeše → win obrazovka s časem a tlačítkem „Hrát znovu“.
+- Ověřeno: checkpointy se spouští, cíl vyhraje, restart vyčistí progress.
+
+**Zjištění**
+- V JSONu nejde psát hex barvy — první verze měla dekadické hodnoty spočítané špatně a nebe bylo modré.
+- Střechy jako plovoucí desky vypadaly divně; nahrazeno budovami, jejichž střecha je hrací plocha.
+
+**Další krok**
+- Mechaniky: mňau na NPC, škrábání, tlačení beden, interakce s nápovědou.
+- Art pass: okna, potrubí, lucerny, mokrá dlažba s odlesky.

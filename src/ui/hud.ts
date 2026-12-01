@@ -1,22 +1,29 @@
-/** Minimální HUD: cíl, kontextová nápověda, titulní obrazovka. */
+/** Minimální HUD: cíl, kontextová nápověda, titulní obrazovka a konec hry. */
 
 export class Hud {
   private readonly title: HTMLElement
+  private readonly win: HTMLElement
+  private readonly winTime: HTMLElement
   private readonly hud: HTMLElement
   private readonly objective: HTMLElement
   private readonly prompt: HTMLElement
   private readonly hint: HTMLElement
   private readonly playButton: HTMLButtonElement
+  private readonly againButton: HTMLButtonElement
 
-  constructor(onPlay: () => void) {
+  constructor(onPlay: () => void, onRestart: () => void) {
     this.title = requireEl('title-screen')
+    this.win = requireEl('win')
+    this.winTime = requireEl('win-time')
     this.hud = requireEl('hud')
     this.objective = requireEl('objective')
     this.prompt = requireEl('prompt')
     this.hint = requireEl('hint')
     this.playButton = requireEl('play') as HTMLButtonElement
+    this.againButton = requireEl('again') as HTMLButtonElement
 
     this.playButton.addEventListener('click', onPlay)
+    this.againButton.addEventListener('click', onRestart)
   }
 
   hideTitle(): void {
@@ -27,10 +34,23 @@ export class Hud {
   showTitle(): void {
     this.title.classList.remove('hidden')
     this.hud.hidden = true
+    this.win.hidden = true
+  }
+
+  showWin(time: string): void {
+    this.winTime.textContent = time
+    this.win.hidden = false
+    this.win.classList.add('visible')
+    this.hud.hidden = true
+  }
+
+  hideWin(): void {
+    this.win.hidden = true
+    this.win.classList.remove('visible')
   }
 
   setObjective(text: string): void {
-    this.objective.textContent = text
+    if (this.objective.textContent !== text) this.objective.textContent = text
   }
 
   setPrompt(text: string | null): void {
