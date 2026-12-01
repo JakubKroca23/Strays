@@ -20,6 +20,8 @@ interface BoxSpec {
 
 const GROUND: BoxSpec = { w: 60, h: 1, d: 60, x: 0, y: -0.5, z: 0, color: COLORS.ground }
 
+export type Quality = 'low' | 'high'
+
 /**
  * Greybox aréna pro ladění pohybu: schody, plošiny, bedny, zídky, rampa.
  * Slouží jako referenční level, dokud nepřijde noční trh.
@@ -35,14 +37,17 @@ export class GreyboxWorld {
   constructor(
     private readonly world: RAPIER.World,
     renderer: THREE.WebGLRenderer,
+    private readonly quality: Quality = 'high',
   ) {
     this.scene.background = new THREE.Color(COLORS.background)
     this.scene.fog = new THREE.FogExp2(COLORS.fog, 0.032)
 
-    const pmrem = new THREE.PMREMGenerator(renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.06).texture
-    this.scene.environmentIntensity = 0.35
-    pmrem.dispose()
+    if (this.quality === 'high') {
+      const pmrem = new THREE.PMREMGenerator(renderer)
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.06).texture
+      this.scene.environmentIntensity = 0.10
+      pmrem.dispose()
+    }
 
     this.setupLights()
     this.build()
@@ -50,22 +55,24 @@ export class GreyboxWorld {
   }
 
   private setupLights(): void {
-    const ambient = new THREE.AmbientLight(0x3b3a63, 0.22)
+    const ambient = new THREE.AmbientLight(0x3b3a63, 0.34)
     this.scene.add(ambient)
 
-    const hemi = new THREE.HemisphereLight(0x8b93ff, 0x2a1c33, 0.45)
+    const hemi = new THREE.HemisphereLight(0x8b93ff, 0x2a1c33, this.quality === 'low' ? 1.05 : 0.85)
     this.scene.add(hemi)
 
-    const moon = new THREE.DirectionalLight(0xc9d4ff, 2.2)
+    const moon = new THREE.DirectionalLight(0xc9d4ff, 1.9)
     moon.position.set(-8, 14, 10)
     moon.castShadow = true
-    moon.shadow.mapSize.set(2048, 2048)
+    const shadowSize = this.quality === 'low' ? 1024 : 2048
+    const shadowExtent = this.quality === 'low' ? 13 : 18
+    moon.shadow.mapSize.set(shadowSize, shadowSize)
     moon.shadow.camera.near = 1
     moon.shadow.camera.far = 45
-    moon.shadow.camera.left = -18
-    moon.shadow.camera.right = 18
-    moon.shadow.camera.top = 18
-    moon.shadow.camera.bottom = -18
+    moon.shadow.camera.left = -shadowExtent
+    moon.shadow.camera.right = shadowExtent
+    moon.shadow.camera.top = shadowExtent
+    moon.shadow.camera.bottom = -shadowExtent
     moon.shadow.bias = -0.0008
     moon.shadow.normalBias = 0.02
     this.scene.add(moon)

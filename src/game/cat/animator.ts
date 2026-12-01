@@ -29,6 +29,8 @@ export class CatAnimator {
   private current: string | null = null
   private oneShot: string | null = null
   private oneShotTime = 0
+  private stepAccum = 0
+  private pendingSteps = 0
 
   constructor(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root)
@@ -66,6 +68,32 @@ export class CatAnimator {
     const ref = CLIP_SPEED[motion]
     const rate = motion === 'idle' || motion === 'air' ? 1 : THREE.MathUtils.clamp(speed / ref, 0.55, 1.9)
     action.setEffectiveTimeScale(rate)
+
+    this.trackFootsteps(dt, motion, speed)
+  }
+
+  /** Počet kroků, které proběhly od posledního volání (0–3). */
+  pollFootsteps(): number {
+    const n = this.pendingSteps
+    this.pendingSteps = 0
+    return n
+  }
+
+  /**
+   * Kroky se nepočítají z fáze klipu, ale z ušlé vzdálenosti — díky tomu
+   * sedí tempo zvuku i při jiné timeScale a nezávisí na tom, jak je klip dlouhý.
+   */
+  private trackFootsteps(dt: number, motion: Locomotion, speed: number): void {
+    if (motion === 'idle' || motion === 'air' || speed < 0.2) {
+      this.stepAccum = 0
+      return
+    }
+    const stride = motion === 'walk' ? 0.42 : motion === 'trot' ? 0.64 : 1.05
+    this.stepAccum += speed * dt
+    while (this.stepAccum >= stride) {
+      this.stepAccum -= stride
+      this.pendingSteps = Math.min(3, this.pendingSteps + 1)
+    }
   }
 
   /** Jednorázová animace (dopad, mňau, škrábání). */
@@ -100,5 +128,6 @@ export class CatAnimator {
       .play()
     if (prevAction) prevAction.fadeOut(fade)
     this.current = next
+    this.stepAccum = 0
   }
 }

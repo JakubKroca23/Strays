@@ -53,3 +53,19 @@
 - M2: doladit feel (kamra, akcelerace, coyote), footstep zvuky, landing juice.
 - Dočistit model (lopatky, stehna, méně „loaf“).
 - Zavést `meow` a `scratch` do ovládání.
+
+### Session 1 — feel
+
+**Hotovo**
+- `src/core/audio.ts`: procedurální WebAudio — kroky podle rychlosti, dopad, mňau. Žádné audio soubory.
+- `src/game/fx.ts`: prach při dopadu (předalokovaný pool, aditivní shader).
+- `CatAnimator`: kroky počítané z ušlé vzdálenosti, ne z fáze klipu (sedí i při jiné timeScale).
+- `CameraRig`: look-ahead ve směru pohybu, auto-recenter po 1 s bez pohybu myši.
+- Controller: `yawRate` → náklon do zatáček, pitch ve vzduchu, squash & stretch po dopadu, shake.
+- Mňau na Q (klip + zvuk).
+- Kvalitativní tiery (`src/core/quality.ts`): podle názvu GPU se vypne IBL, zmenší shadow mapa a pixel ratio.
+- Ladicí přepínače `?autoplay`, `?cam`, `?pitch`, `?fwd` pro reprodukovatelné screenshoty.
+
+**Zjištění**
+- Bílá kočka nebyla chyba materiálu, ale IBL z RoomEnvironment (environmentIntensity 0,35) + silný směrový svit. Řešení: IBL 0,10, moon 1,9, a navíc teplá „hero“ lampa nad kočkou (2,4 cd), aby byla postava čitelná i v tmavé uličce.
+- Screenshoty jdou dělat headless Chromem: `google-chrome --headless=new --use-angle=swiftshader --screenshot=... --virtual-time-budget=1500 "http://localhost:5173/?autoplay=1&cam=1.55&pitch=0.02"`.

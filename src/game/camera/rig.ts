@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { CAMERA } from '../../core/config'
-import { clamp, damp, lerp } from '../../core/math'
+import { clamp, damp, dampAngle, lerp } from '../../core/math'
 import type { Input } from '../../core/input'
 
 /**
@@ -17,6 +17,8 @@ export class CameraRig {
   private shake = 0
   private shakeTime = 0
   private bvh: MeshBVH | null = null
+  private lead = 0
+  private restLookTime = 0
 
   private readonly pivot = new THREE.Vector3()
   private readonly lookTarget = new THREE.Vector3()
@@ -48,11 +50,27 @@ export class CameraRig {
     this.shake = Math.max(this.shake, amount)
   }
 
-  update(dt: number, input: Input, x: number, y: number, z: number, speed: number): void {
+  update(dt: number, input: Input, x: number, y: number, z: number, speed: number, catYaw: number): void {
+    const lookMagnitude = Math.abs(input.lookX) + Math.abs(input.lookY)
+    this.restLookTime = lookMagnitude > 1 ? 0 : this.restLookTime + dt
+
     this.yaw -= input.lookX * CAMERA.sensitivity
     this.pitch = clamp(this.pitch + input.lookY * CAMERA.sensitivity, CAMERA.minPitch, CAMERA.maxPitch)
 
-    this.pivot.set(x, y + CAMERA.height, z)
+    // když hráč nic nenatočí a kočka běží, kamera se plynule srovná za ni
+    if (speed > 0.8 && this.restLookTime > 1.0) {
+      this.yaw = dampAngle(this.yaw, catYaw, 1.9, dt)
+    }
+
+    // look-ahead: kamera se dívá kousek dopředu ve směru pohybu
+    const targetLead = speed > 0.25 ? Math.min(speed * 0.055, 0.3) : 0
+    this.lead = damp(this.lead, targetLead, 5, dt)
+
+    this.pivot.set(
+      x - Math.sin(catYaw) * this.lead,
+      y + CAMERA.height,
+      z - Math.cos(catYaw) * this.lead,
+    )
     this.computeCamDir()
 
     // --- kolize: zkrátit rameno, když je mezi kamerou a kočkou zeď ---

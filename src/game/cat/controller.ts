@@ -29,6 +29,8 @@ export class CatController {
 
   speed = 0
   velY = 0
+  /** úhlová rychlost otáčení (rad/s) — pro náklon modelu v zatáčce */
+  yawRate = 0
   grounded = true
   motion: CatMotion = 'idle'
 
@@ -116,7 +118,9 @@ export class CatController {
     const turnRate = lerp(CAT.turnRateSlow, CAT.turnRateFast, clamp(this.speed / CAT.speed.run, 0, 1))
     const angleToTarget = Math.abs(wrapAngle(this.desiredYaw - this.yaw))
     const turningInPlace = hasInput && this.speed < 0.6 && angleToTarget > CAT.turnInPlaceAngle
+    const yawBefore = this.yaw
     this.yaw = turnTowards(this.yaw, this.desiredYaw, turnRate * dt)
+    this.yawRate = wrapAngle(this.yaw - yawBefore) / Math.max(dt, 1e-5)
 
     // --- rychlost ---
     if (turningInPlace) {

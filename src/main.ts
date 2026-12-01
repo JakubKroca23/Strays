@@ -3,6 +3,10 @@ import * as THREE from 'three'
 import * as RAPIER from '@dimforge/rapier3d-compat'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CAT, PHYSICS } from './core/config'
+import { clamp } from './core/math'
+import { detectQuality } from './core/quality'
+import { AudioEngine } from './core/audio'
+import { DustFX } from './game/fx'
 import { Input } from './core/input'
 import { Loop } from './core/loop'
 import { GreyboxWorld } from './game/world'
@@ -26,16 +30,17 @@ async function main(): Promise<void> {
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  const quality = detectQuality(renderer)
+  renderer.setPixelRatio(quality === 'low' ? Math.min(window.devicePixelRatio, 1) : Math.min(window.devicePixelRatio, 2))
   renderer.setSize(window.innerWidth, window.innerHeight, false)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.12
+  renderer.toneMappingExposure = 1.25
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const physics = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 })
-  const level = new GreyboxWorld(physics, renderer)
+  const level = new GreyboxWorld(physics, renderer, quality)
   const cat = new CatController(physics, level.spawn)
   const rig = new CameraRig(window.innerWidth / window.innerHeight)
   rig.setCollisionGeometry(level.bvh)
@@ -47,14 +52,24 @@ async function main(): Promise<void> {
 
   const input = new Input()
   input.attach(canvas)
+  const audio = new AudioEngine()
+  const dust = new DustFX(level.scene)
+  catRoot.rotation.order = 'YXZ'
+
+  // jemná lampa nad kočkou — postava musí být čitelná i v tmavé uličce
+  const heroLight = new THREE.PointLight(0xffd9b0, 2.4, 3.6, 2)
+  heroLight.position.set(0, 0.85, 0.25)
+  catRoot.add(heroLight)
 
   const hud = new Hud(() => {
     hud.hideTitle()
+    void audio.start()
     input.requestLock()
     playing = true
   })
 
   let playing = false
+  let squash = 0
   let animator: CatAnimator | null = null
   let modelOffsetY = -CAT.height / 2
 
@@ -93,23 +108,48 @@ async function main(): Promise<void> {
       if (!playing) return
       cat.fixedUpdate(dt, input, rig.yaw, input.walk)
       physics.step()
+
+      if (input.consumeMeow()) {
+        audio.meow()
+        animator?.playOnce('meow', 0.8)
+      }
+
       const impact = cat.consumeLanding()
-      if (impact > 0.15) rig.addShake(impact)
+      if (impact > 0.05) {
+        rig.addShake(impact)
+        audio.land(impact)
+        dust.burst(cat.x, cat.y - CAT.height / 2, cat.z, impact, 0.55 + impact * 0.9)
+        squash = Math.max(squash, impact)
+      }
     },
     (alpha, dt) => {
       cat.renderPosition(alpha, scratchPos)
+      const yaw = cat.renderYaw(alpha)
       catRoot.position.set(scratchPos.x, scratchPos.y + modelOffsetY, scratchPos.z)
-      catRoot.rotation.y = cat.renderYaw(alpha)
 
-      rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed)
+      // náklon do zatáčky + pitch ve vzduchu
+      const roll = clamp(-cat.yawRate * Math.min(cat.speed, 6) * 0.016, -0.32, 0.32)
+      const pitch = cat.grounded ? 0 : clamp(-cat.velY * 0.018, -0.16, 0.16)
+      catRoot.rotation.set(pitch, yaw, roll)
+
+      // squash & stretch po dopadu
+      squash = Math.max(0, squash - dt * 4.2)
+      const s = squash * squash
+      catRoot.scale.set(1 + 0.11 * s, 1 - 0.17 * s, 1 + 0.11 * s)
+
+      rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed, yaw)
       animator?.update(dt, cat.motion, cat.speed)
 
+      const steps = animator?.pollFootsteps() ?? 0
+      for (let i = 0; i < steps; i++) audio.footstep(clamp(cat.speed / 7, 0.3, 1))
+
+      dust.update(dt)
       renderer.render(level.scene, rig.camera)
 
       debug?.update(dt, renderer, [
         `pos ${cat.x.toFixed(2)} ${cat.y.toFixed(2)} ${cat.z.toFixed(2)}`,
         `speed ${cat.speed.toFixed(2)}  ${cat.motion}  grounded ${cat.grounded ? 'y' : 'n'}`,
-        `yaw ${cat.yaw.toFixed(2)}  cam ${rig.yaw.toFixed(2)}`,
+        `yaw ${cat.yaw.toFixed(2)}  yawRate ${cat.yawRate.toFixed(2)}`,
       ])
     },
   )
@@ -127,12 +167,25 @@ async function main(): Promise<void> {
     }
   })
 
+  // vývojové přepínače pro screenshoty a testování: ?autoplay=1&cam=1.4&pitch=0.1&fwd=1
+  const params = new URLSearchParams(window.location.search)
+  if (params.has('autoplay')) {
+    hud.hideTitle()
+    playing = true
+  }
+  if (params.has('cam')) rig.yaw = Number.parseFloat(params.get('cam') ?? '0') || 0
+  if (params.has('pitch')) {
+    const p = Number.parseFloat(params.get('pitch') ?? '0.22')
+    rig.pitch = Number.isFinite(p) ? p : rig.pitch
+  }
+  if (params.has('fwd')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+
   hud.setObjective('Night Market · prototyp')
   hud.setHint('WASD pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze')
   loop.start()
 
   if (import.meta.env.DEV) {
-    Object.assign(window, { __strays: { renderer, level, cat, rig, physics } })
+    Object.assign(window, { __strays: { renderer, level, cat, rig, physics, audio, dust } })
   }
 }
 

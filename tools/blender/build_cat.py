@@ -592,7 +592,7 @@ def make_mat(name, color, rough=0.62, emission=None, strength=0.0):
 
 def build_materials():
     return [
-        make_mat("Cat_Fur", (0.30, 0.27, 0.24), rough=0.88),
+        make_mat("Cat_Fur", (0.19, 0.17, 0.155), rough=0.9),
         make_mat("Cat_EarInner", (0.52, 0.33, 0.34), rough=0.9),
         make_mat("Cat_Eye", (0.55, 0.95, 0.78), rough=0.15, emission=(0.45, 0.95, 0.75), strength=1.8),
         make_mat("Cat_Nose", (0.55, 0.30, 0.33), rough=0.55),

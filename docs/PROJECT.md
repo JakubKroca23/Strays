@@ -114,6 +114,21 @@ root
 
 ## Ladění
 
-- `?debug=1` zapne overlay: fps, draw calls, tri, pozice, stav kontroleru, hitboxy.
-- `?quality=low|medium|high` vynutí kvalitu.
-- `window.__strays` v DEV zpřístupní scénu a hráče pro konzoli.
+- `?debug=1` zapne overlay: fps, draw calls, tri, pozice, stav kontroleru.
+- `?quality=low|high` vynutí kvalitu (jinak se odhadne z názvu GPU; integrované grafiky → low).
+- `?autoplay=1` spustí hru bez titulní obrazovky (pro screenshoty a testy).
+- `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W. Slouží k reprodukovatelným screenshotům.
+- `window.__strays` v DEV zpřístupní scénu, hráče, audio a částice pro konzoli.
+
+## Kvalitativní tiery
+
+| | low | high |
+|---|---|---|
+| pixel ratio | max 1 | max 2 |
+| shadow mapa | 1024, rozsah 26 m | 2048, rozsah 36 m |
+| IBL (RoomEnvironment) | vypnuto | zapnuto |
+| hemi light | 1,05 | 0,85 |
+
+## Zvuk
+
+Procedurální WebAudio (`src/core/audio.ts`) — žádné audio soubory. Kroky (filtrovaný šum + tělo), dopad (sine sweep + šum), mňau (saw s formanty). Startuje se až po kliknutí na Hrát kvůli autoplay policy.
