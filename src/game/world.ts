@@ -50,13 +50,13 @@ export class GreyboxWorld {
   }
 
   private setupLights(): void {
-    const ambient = new THREE.AmbientLight(0x3b3a63, 1.1)
+    const ambient = new THREE.AmbientLight(0x3b3a63, 0.22)
     this.scene.add(ambient)
 
-    const hemi = new THREE.HemisphereLight(0x8b93ff, 0x2a1c33, 1.4)
+    const hemi = new THREE.HemisphereLight(0x8b93ff, 0x2a1c33, 0.45)
     this.scene.add(hemi)
 
-    const moon = new THREE.DirectionalLight(0xc9d4ff, 2.6)
+    const moon = new THREE.DirectionalLight(0xc9d4ff, 2.2)
     moon.position.set(-8, 14, 10)
     moon.castShadow = true
     moon.shadow.mapSize.set(2048, 2048)

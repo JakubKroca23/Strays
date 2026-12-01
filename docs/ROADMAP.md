@@ -6,13 +6,13 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 - [x] git init, .gitignore, README
 - [x] AGENTS.md + .cursor/rules
 - [x] docs/SPEC, PROJECT, ROADMAP, DECISIONS, JOURNAL, ASSETS
-- [ ] první commit
+- [x] první commit
 
 ## M1 — Skelet a rig
-- [ ] Vite + TS + Three + Rapier, běžící smyčka, canvas
-- [ ] greybox aréna (jedna plocha + pár beden)
-- [ ] rig kočky v Blenderu (armatura + skin + idle/walk/trot/run/skok)
-- [ ] export `cat.glb` a načtení ve hře
+- [x] Vite + TS + Three + Rapier, běžící smyčka, canvas
+- [x] greybox aréna (jedna plocha + pár beden)
+- [x] rig kočky v Blenderu (armatura + skin + idle/walk/trot/run/skok)
+- [x] export `cat.glb` a načtení ve hře
 - **Hotovo, když:** kočka stojí v aréně, animace běží, build projde.
 
 ## M2 — Feel pohybu (jádro kvality)

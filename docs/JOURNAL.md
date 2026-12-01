@@ -12,12 +12,7 @@
 **Rozhodnutí**
 - Vlastní rig z existujícího modelu (ADR-0004), assety jen CC0 (ADR-0003).
 
-**Další krok**
-- Scaffold Vite + TS + Three + Rapier.
-- `tools/blender/rig_cat.py`: armatura podle rig contractu, analytický skin, první animace (idle/walk/trot/run).
-- Render náhledy pro kontrolu póz.
-
-### Session 1 — pokračování (kód)
+### Session 1 — kód
 
 **Hotovo**
 - Vite 8 + TS 7 + Three 0.187 + Rapier 0.21, `npm run dev/build/typecheck/test` fungují.
@@ -25,7 +20,7 @@
 - `CameraRig`: spring-arm, BVH kolize proti levelu, shake, FOV podle rychlosti.
 - `GreyboxWorld`: schody, plošiny, bedny, zídky, neon, mlha, RoomEnvironment.
 - `CatAnimator`: blend podle rychlosti, synchronizace tempa, one-shot animace.
-- HUD, titulní obrazovka, debug overlay (`?debug=1`), save hook (zatím nepoužitý).
+- HUD, titulní obrazovka, debug overlay (`?debug=1`).
 - Testy: 17 (matematika + controller včetně kolize se zdí a coyote time).
 - Ověřeno v prohlížeči: běh 7 m/s, skok do 1,12 m, dopad zpět, 0 chyb v konzoli.
 
@@ -33,6 +28,28 @@
 - Three r187 už nezná `PCFSoftShadowMap`, použít `PCFShadowMap`.
 - Rapier compat inlinuje WASM → 1,85 MB gzip. Optimalizace (vlastní wasm soubor) v M6.
 
+### Session 1 — kočka (rig)
+
+**Co nefungovalo**
+- Rigování zdrojového meshe (`~/blender-cat`) analytickými vahami selhalo: nohy jsou srostlé s tělem bez přechodu, mesh má dvě díry, tlapky jsou samostatné objekty modelované pod koncem nohy a nohy jsou v rest póze téměř rovné (95–100 % extenze), takže FK ani IK nemá kam se ohnout. Výsledek se rozpadal (plovoucí polštářky, roztržený hrudník).
+
+**Řešení**
+- `tools/blender/build_cat.py`: nová kočka generovaná parametricky. Tělo, hlava, nohy i ocas jsou prstence podél kostí a **váhy vznikají při generování** (každý vertex ví, ze které kosti je) → skin nemá co zkazit.
+- Armatura má ohnuté nohy (klidová póza ~80 % extenze), takže 2-kostní IK z `rig_cat.Poser` funguje.
+- Vlastní klipy v `build_cat.py` (walk, trot, run, jump, meow, sit, scratch) s IK cíli na kotníky.
+- `public/models/cat.glb`: 0,30 MB, 27 kostí, 10 animací, 1079 vertů, 0 nevážených.
+
+**Zbývá doladit**
+- Tělo je pořád trochu „loaf“ — chybí lopatky a stehna.
+- Oči jsou vidět jen zblízka, hlava by snesla o pár procent víc.
+- Ověřit kontakt tlapek při běhu (ground_lock je vypnutý, řeší to IK).
+
+## 2026-12-01 — Session 1: stav po kočce
+
+- Kočka je ve hře, animace běží, orientace modelu sedí (`holder.rotation.y = PI`).
+- Světlo ztlumeno (ambient 0,22, hemi 0,45, exposure 1,12) — scéna je teď tmavá a neonová, kočka už není přepálená.
+
 **Další krok**
-- Naintegrovat rigovanou kočku z Blenderu (`public/models/cat.glb`), ověřit orientaci modelu a názvy klipů.
-- Naladit feel: kamera, zrychlení, výška skoku.
+- M2: doladit feel (kamra, akcelerace, coyote), footstep zvuky, landing juice.
+- Dočistit model (lopatky, stehna, méně „loaf“).
+- Zavést `meow` a `scratch` do ovládání.

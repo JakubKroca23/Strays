@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>cat.glb — Three.js kontrola</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14161a; overflow: hidden; }
+  #hud { position: fixed; left: 8px; top: 8px; color: #9ad; font: 12px/1.4 monospace; white-space: pre; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const params = new URLSearchParams(location.search);
+const clipName = params.get('clip') || 'walk';
+const frameTime = parseFloat(params.get('t') || '0.25');
+const view = params.get('view') || 'persp';
+const hud = document.getElementById('hud');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1e24);
+
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 50);
+const target = new THREE.Vector3(0.0, 0.19, 0.0);
+if (view === 'side') {
+  camera.position.set(-1.10, 0.30, 0.10);
+} else if (view === 'front') {
+  camera.position.set(0.05, 0.32, 1.10);
+} else {
+  camera.position.set(-0.80, 0.50, 0.85);
+}
+camera.lookAt(target);
+
+const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2a2620, 1.1);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff2e0, 2.2);
+key.position.set(-1.2, 2.0, -1.6);
+key.castShadow = true;
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.012;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -1; key.shadow.camera.right = 1;
+key.shadow.camera.top = 1; key.shadow.camera.bottom = -1;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.7);
+rim.position.set(1.5, 1.0, 1.8);
+scene.add(rim);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(4, 4),
+  new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.95 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(2, 40, 0x3a4a5a, 0x2a333c);
+grid.position.y = 0.001;
+scene.add(grid);
+
+const info = {};
+const loader = new GLTFLoader();
+loader.load('/public/models/cat.glb', (gltf) => {
+  const root = gltf.scene;
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      info.meshes = (info.meshes || 0) + 1;
+      const g = o.geometry;
+      info.verts = (info.verts || 0) + (g.attributes.position?.count || 0);
+      info.skinned = info.skinned || !!o.isSkinnedMesh;
+      info.morph = info.morph || !!(g.morphAttributes?.position?.length);
+    }
+  });
+  scene.add(root);
+
+  const mixer = new THREE.AnimationMixer(root);
+  const names = gltf.animations.map((c) => `${c.name}:${c.duration.toFixed(2)}s`);
+  const clip = THREE.AnimationClip.findByName(gltf.animations, clipName) || gltf.animations[0];
+  if (clip) {
+    const action = mixer.clipAction(clip);
+    action.play();
+    mixer.setTime(frameTime);
+  }
+
+  // pozice tlapek po aplikaci animace
+  let minY = Infinity, maxY = -Infinity;
+  const box = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (o.isBone && /_foot$/.test(o.name)) {
+      const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+      minY = Math.min(minY, p.y);
+      info['toe_' + o.name] = p.y.toFixed(4);
+    }
+  });
+  box.setFromObject(root, true);
+
+  info.clips = gltf.animations.length;
+  info.size = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z]
+    .map((v) => v.toFixed(3)).join(' x ');
+  hud.textContent = `meshes ${info.meshes}  verts ${info.verts}  skinned ${info.skinned}\n`
+    + `clips ${names.join(' ')}\nbbox ${info.size} m  minY ${box.min.y.toFixed(3)}\n`
+    + `foot Y ${minY.toFixed(4)}\n` + Object.keys(info).filter((k) => k.startsWith('toe_'))
+      .map((k) => `${k.slice(4)} ${info[k]}`).join('  ');
+  window.__loaded = true;
+
+  let t = 0;
+  renderer.setAnimationLoop(() => {
+    mixer.update(0.016);
+    t += 0.016;
+    renderer.render(scene, camera);
+    window.__frames = (window.__frames || 0) + 1;
+  });
+}, undefined, (err) => {
+  hud.textContent = 'CHYBA: ' + err;
+  console.error(err);
+});
+</script>
+</body>
+</html>

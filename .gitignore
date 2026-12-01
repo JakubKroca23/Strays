@@ -11,3 +11,6 @@ dist-ssr/
 coverage/
 playshots/
 /tools/blender/__pycache__/
+*.blend1
+*.blend2
+tools/blender/__pycache__/

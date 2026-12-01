@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.3
+  renderer.toneMappingExposure = 1.12
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const physics = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 })

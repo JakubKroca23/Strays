@@ -6,7 +6,7 @@ Pravidlo: každý asset má autora, licenci a místo použití. Nic z origináln
 
 | Asset | Soubor | Autor | Licence | Použití |
 |---|---|---|---|---|
-| Kočka (základ) | `art/blender/cat.blend` → `public/models/cat.glb` | vlastní (původně `~/blender-cat`) | vlastní | hráč |
+| Kočka | `art/blender/cat.blend` → `public/models/cat.glb` | vlastní, generovaná `tools/blender/build_cat.py` | vlastní | hráč (0,30 MB, 27 kostí, 10 animací) |
 
 ## Zvuk
 

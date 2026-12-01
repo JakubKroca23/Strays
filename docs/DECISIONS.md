@@ -4,6 +4,14 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
 ---
 
+## ADR-0007 — Kočka je generovaná parametricky, ne rigovaná z cizího meshe
+**Datum:** 2026-12-01
+**Kontext:** Rig zdrojového modelu z `~/blender-cat` se rozpadal. Příčina není v algoritmu vah, ale v geometrii: nohy srostlé s tělem bez přechodu, dvě díry v meshi, tlapky modelované pod koncem nohy a téměř rovná kolena v rest póze.
+**Rozhodnutí:** `tools/blender/build_cat.py` generuje tělo, hlavu, nohy i ocas z prstenců podél kostí. Váhy se počítají při generování (vertex vzniká s vědomím, ke které kosti patří), armatura má ohnuté nohy (~80 % extenze), animace používají 2-kostní IK z `rig_cat.Poser`.
+**Důsledky:** Skin je deterministický a nejde „rozbít“ automatickými vahami. Nižší detail než původní model (1079 vertů), ale čistá silueta a hlavně to funguje. Detail se dá přidat subsurfem nebo lepším profilem, ne změnou přístupu.
+
+---
+
 ## ADR-0006 — Čeština jako jazyk hry, i18n vrstva od začátku
 **Datum:** 2026-12-01
 **Kontext:** Uživatel chce hru česky, ale texty se mají dát změnit bez zásahu do kódu.
