@@ -3,6 +3,8 @@
  * Hodnoty se čtou ve `poll()` jednou za snímek, herní smyčka je pak jen konzumuje.
  */
 
+import type { TouchControls } from './touch'
+
 const MOVE_KEYS = {
   forward: ['KeyW', 'ArrowUp'],
   back: ['KeyS', 'ArrowDown'],
@@ -36,6 +38,7 @@ export class Input {
   private prevMeow = false
   private prevPause = false
 
+  private touch: TouchControls | null = null
   private canvas: HTMLCanvasElement | null = null
   private locked = false
   private padIndex: number | null = null
@@ -59,6 +62,10 @@ export class Input {
     this.canvas?.removeEventListener('mousemove', this.onMouseMove)
     window.removeEventListener('gamepadconnected', this.onGamepadConnected)
     window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected)
+  }
+
+  attachTouch(touch: TouchControls): void {
+    this.touch = touch
   }
 
   requestLock(): void {
@@ -89,12 +96,26 @@ export class Input {
     if (this.anyDown(MOVE_KEYS.right)) str += 1
     if (this.anyDown(MOVE_KEYS.left)) str -= 1
 
+    if (this.touch) {
+      const look = this.touch.takeLook()
+      this.pendingLookX += look.x * 1.6
+      this.pendingLookY += look.y * 1.6
+      fwd += this.touch.forward
+      str += this.touch.strafe
+    }
+
     let jump = this.keys.has('Space')
     let interact = this.keys.has('KeyE')
     let meow = this.keys.has('KeyQ')
     let sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
     let walk = this.keys.has('ControlLeft') || this.keys.has('ControlRight')
     let pause = this.keys.has('Escape')
+
+    if (this.touch) {
+      if (this.touch.jumpHeld) jump = true
+      if (this.touch.sprint) sprint = true
+      if (this.touch.meowHeld) meow = true
+    }
 
     const pad = this.getPad()
     if (pad) {

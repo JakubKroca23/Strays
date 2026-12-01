@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CAT, PHYSICS } from './core/config'
 import { clamp } from './core/math'
 import { detectQuality } from './core/quality'
+import { isTouchDevice, TouchControls } from './core/touch'
 import { AudioEngine } from './core/audio'
 import { DustFX } from './game/fx'
 import { Input } from './core/input'
@@ -31,7 +32,7 @@ async function main(): Promise<void> {
     powerPreference: 'high-performance',
   })
   const quality = detectQuality(renderer)
-  renderer.setPixelRatio(quality === 'low' ? Math.min(window.devicePixelRatio, 1) : Math.min(window.devicePixelRatio, 2))
+  renderer.setPixelRatio(quality === 'low' ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2))
   renderer.setSize(window.innerWidth, window.innerHeight, false)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -52,6 +53,11 @@ async function main(): Promise<void> {
 
   const input = new Input()
   input.attach(canvas)
+  const touch = isTouchDevice() ? new TouchControls() : null
+  if (touch) {
+    input.attachTouch(touch)
+    document.body.classList.add('touch-mode')
+  }
   const audio = new AudioEngine()
   const dust = new DustFX(level.scene)
   catRoot.rotation.order = 'YXZ'
@@ -181,7 +187,11 @@ async function main(): Promise<void> {
   if (params.has('fwd')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
 
   hud.setObjective('Night Market · prototyp')
-  hud.setHint('WASD pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze')
+  hud.setHint(
+    touch
+      ? 'joystick vlevo · kamerou táhni vpravo · Skok / Běh / Mňau'
+      : 'WASD pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze',
+  )
   loop.start()
 
   if (import.meta.env.DEV) {

@@ -152,3 +152,101 @@ body {
   color: rgba(154, 146, 181, 0.55);
   text-transform: uppercase;
 }
+
+/* --- dotykové ovládání -------------------------------------------------- */
+
+body {
+  overscroll-behavior: none;
+}
+
+#game {
+  touch-action: none;
+}
+
+.touch {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.touch-stick {
+  position: absolute;
+  left: 22px;
+  bottom: 26px;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  border: 1px solid rgba(71, 242, 208, 0.3);
+  background: rgba(8, 7, 15, 0.35);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(71, 242, 208, 0.22);
+  border: 1px solid rgba(71, 242, 208, 0.55);
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.touch-look {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 55%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-buttons {
+  position: absolute;
+  right: 18px;
+  bottom: 26px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid rgba(71, 242, 208, 0.4);
+  background: rgba(8, 7, 15, 0.5);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background 0.12s ease;
+}
+
+.touch-btn-jump {
+  width: 76px;
+  height: 76px;
+  border-color: rgba(176, 108, 255, 0.55);
+}
+
+.touch-btn.active {
+  background: rgba(71, 242, 208, 0.28);
+}
+
+.touch-mode #hint {
+  bottom: auto;
+  top: 3.2rem;
+  right: 1rem;
+  max-width: 55vw;
+  text-align: right;
+  font-size: 0.55rem;
+  line-height: 1.5;
+}

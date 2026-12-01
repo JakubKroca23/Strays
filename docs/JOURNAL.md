@@ -69,3 +69,11 @@
 **Zjištění**
 - Bílá kočka nebyla chyba materiálu, ale IBL z RoomEnvironment (environmentIntensity 0,35) + silný směrový svit. Řešení: IBL 0,10, moon 1,9, a navíc teplá „hero“ lampa nad kočkou (2,4 cd), aby byla postava čitelná i v tmavé uličce.
 - Screenshoty jdou dělat headless Chromem: `google-chrome --headless=new --use-angle=swiftshader --screenshot=... --virtual-time-budget=1500 "http://localhost:5173/?autoplay=1&cam=1.55&pitch=0.02"`.
+
+### Session 1 — mobil
+
+**Hotovo**
+- `src/core/touch.ts`: dotykové ovládání (levý joystick, pravá zóna pro kameru, tlačítka Skok / Běh / Mňau), aktivní jen na `pointer: coarse` nebo přes `?touch=1`.
+- Vite `server.host = true` → dev server je dostupný na LAN i Tailscale.
+- Pixel ratio pro `low` tier 1,5 (ostřejší na telefonech).
+- HUD nápověda se na mobilu přesune nahoru, aby nekolidovala s tlačítky.
