@@ -6,6 +6,7 @@ import { CAT, PHYSICS } from './core/config'
 import { clamp } from './core/math'
 import { detectQuality } from './core/quality'
 import { isTouchDevice, TouchControls } from './core/touch'
+import { Diag, installErrorOverlay } from './core/diag'
 import { AudioEngine } from './core/audio'
 import { DustFX } from './game/fx'
 import { Input } from './core/input'
@@ -67,17 +68,28 @@ async function main(): Promise<void> {
   heroLight.position.set(0, 0.85, 0.25)
   catRoot.add(heroLight)
 
-  const hud = new Hud(() => {
-    hud.hideTitle()
-    void audio.start()
-    input.requestLock()
-    playing = true
-  })
+  const hud = new Hud(() => startGame())
 
   let playing = false
   let squash = 0
   let animator: CatAnimator | null = null
   let modelOffsetY = -CAT.height / 2
+
+  /**
+   * Start musí být fail-safe: na mobilu pointer lock neexistuje a cokoli,
+   * co by vyhodilo výjimku, by nechalo hru zamrzlou za titulní obrazovkou.
+   */
+  function startGame(): void {
+    hud.hideTitle()
+    playing = true
+    document.body.classList.add('playing')
+    try {
+      input.requestLock()
+    } catch {
+      /* bez pointer locku se hraje taky */
+    }
+    void audio.start()
+  }
 
   const loader = new GLTFLoader()
   try {
@@ -151,6 +163,7 @@ async function main(): Promise<void> {
 
       dust.update(dt)
       renderer.render(level.scene, rig.camera)
+      fps = fps * 0.9 + (1 / Math.max(dt, 1e-4)) * 0.1
 
       debug?.update(dt, renderer, [
         `pos ${cat.x.toFixed(2)} ${cat.y.toFixed(2)} ${cat.z.toFixed(2)}`,
@@ -176,6 +189,7 @@ async function main(): Promise<void> {
     if (hadLock && playing) {
       hadLock = false
       playing = false
+      document.body.classList.remove('playing')
       hud.showTitle()
       hud.setPlayLabel('Pokračovat')
     }
@@ -186,6 +200,7 @@ async function main(): Promise<void> {
   if (params.has('autoplay')) {
     hud.hideTitle()
     playing = true
+    document.body.classList.add('playing')
   }
   if (params.has('cam')) rig.yaw = Number.parseFloat(params.get('cam') ?? '0') || 0
   if (params.has('pitch')) {
@@ -202,10 +217,33 @@ async function main(): Promise<void> {
   )
   loop.start()
 
+  let fps = 0
+  if (params.has('diag')) {
+    const gl = renderer.getContext()
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'n/a'
+    new Diag(() => ({
+      fps: fps.toFixed(0),
+      playing,
+      quality,
+      gpu,
+      dotyk: touch ? `${touch.forward.toFixed(2)} / ${touch.strafe.toFixed(2)}` : 'žádný',
+      vstup: `${input.forward.toFixed(2)} / ${input.strafe.toFixed(2)}`,
+      kocka: `${cat.motion} ${cat.speed.toFixed(1)} m/s`,
+      pozice: `${cat.x.toFixed(1)} ${cat.y.toFixed(2)} ${cat.z.toFixed(1)}`,
+      viewport: `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}`,
+      touch: `${window.matchMedia('(pointer: coarse)').matches} / ${navigator.maxTouchPoints}`,
+    }))
+  }
+
   if (import.meta.env.DEV) {
-    Object.assign(window, { __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input } })
+    Object.assign(window, {
+      __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input, setFps: (v: number) => (fps = v) },
+    })
   }
 }
+
+installErrorOverlay()
 
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)

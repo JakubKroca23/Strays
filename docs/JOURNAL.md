@@ -82,3 +82,8 @@
 - Příčina: joystick byl pevný kroužek 124 px a `pointerleave` při vyjetí prstem ven nuloval vstup; `setPointerCapture` navíc mohl vyhodit výjimku a shodit celý handler.
 - Řešení: plovoucí joystick přes celou levou polovinu (kroužek se objeví pod prstem), bez `pointerleave`, capture v try/catch, `pointer-events: none` na vizuálním kroužku, deadzone 0,14.
 - Navíc: pauza přes `pointerlockchange` se spouští jen po skutečném zámku, takže na mobilu hru nezastaví.
+
+**Oprava #2 (mobil vůbec nereagoval)**
+- Skutečná příčina: `.touch-move` a `.touch-look` měly `pointer-events: auto` přes celou obrazovku a `z-index: 30`, takže byly **nad tlačítkem Hrát**. Klepnutí na Hrát nikdy nedošlo k tlačítku → hra se vůbec nespustila.
+- Řešení: dotyková vrstva je `visibility: hidden` dokud není `body.playing`. Start hry je fail-safe (pointer lock v try/catch, `playing` se nastaví před ním).
+- Přidáno `?diag=1` — stav hry přímo na obrazovce (fps, dotyk, vstup, pozice, GPU) a overlay pro nezachycené chyby.

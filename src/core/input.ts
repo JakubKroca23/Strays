@@ -70,8 +70,12 @@ export class Input {
 
   requestLock(): void {
     if (this.locked) return
-    const result = this.canvas?.requestPointerLock() as unknown
-    if (result instanceof Promise) result.catch(() => undefined)
+    try {
+      const result = this.canvas?.requestPointerLock() as unknown
+      if (result instanceof Promise) result.catch(() => undefined)
+    } catch {
+      // mobil pointer lock nepodporuje — hra musí běžet dál
+    }
   }
 
   releaseLock(): void {

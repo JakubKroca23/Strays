@@ -170,6 +170,11 @@ body {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  visibility: hidden;
+}
+
+body.playing .touch {
+  visibility: visible;
 }
 
 .touch-move {
