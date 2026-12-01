@@ -77,3 +77,8 @@
 - Vite `server.host = true` → dev server je dostupný na LAN i Tailscale.
 - Pixel ratio pro `low` tier 1,5 (ostřejší na telefonech).
 - HUD nápověda se na mobilu přesune nahoru, aby nekolidovala s tlačítky.
+
+**Oprava (mobil nechodil)**
+- Příčina: joystick byl pevný kroužek 124 px a `pointerleave` při vyjetí prstem ven nuloval vstup; `setPointerCapture` navíc mohl vyhodit výjimku a shodit celý handler.
+- Řešení: plovoucí joystick přes celou levou polovinu (kroužek se objeví pod prstem), bez `pointerleave`, capture v try/catch, `pointer-events: none` na vizuálním kroužku, deadzone 0,14.
+- Navíc: pauza přes `pointerlockchange` se spouští jen po skutečném zámku, takže na mobilu hru nezastaví.

@@ -165,8 +165,16 @@ async function main(): Promise<void> {
     rig.resize(window.innerWidth / window.innerHeight)
   })
 
+  // na mobilu se pointer lock nezamyká — pauza se smí spustit jen po skutečném zámku
+  let hadLock = false
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && playing) {
+    const locked = document.pointerLockElement !== null
+    if (locked) {
+      hadLock = true
+      return
+    }
+    if (hadLock && playing) {
+      hadLock = false
       playing = false
       hud.showTitle()
       hud.setPlayLabel('Pokračovat')
@@ -195,7 +203,7 @@ async function main(): Promise<void> {
   loop.start()
 
   if (import.meta.env.DEV) {
-    Object.assign(window, { __strays: { renderer, level, cat, rig, physics, audio, dust } })
+    Object.assign(window, { __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input } })
   }
 }
 
