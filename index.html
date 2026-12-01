@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#08070f" />
+    <title>Strays</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+      <div id="overlay">
+        <div id="title-screen">
+          <h1>Strays</h1>
+          <p class="sub">noční město, jedna kočka</p>
+          <button id="play" type="button">Hrát</button>
+          <p class="hint">WASD pohyb · myš kamera · Space skok · Shift běh · Q mňau</p>
+        </div>
+        <div id="hud" hidden>
+          <div id="objective"></div>
+          <div id="prompt" hidden></div>
+          <div id="hint"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+import './style.css'
+import * as THREE from 'three'
+import * as RAPIER from '@dimforge/rapier3d-compat'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { CAT, PHYSICS } from './core/config'
+import { Input } from './core/input'
+import { Loop } from './core/loop'
+import { GreyboxWorld } from './game/world'
+import { CatController } from './game/cat/controller'
+import { CatAnimator } from './game/cat/animator'
+import { createDebugCat } from './game/cat/placeholder'
+import { CameraRig } from './game/camera/rig'
+import { Hud } from './ui/hud'
+
+const CAT_MODEL_URL = 'models/cat.glb'
+
+async function main(): Promise<void> {
+  const canvas = document.getElementById('game')
+  if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Chybí canvas #game')
+
+  await RAPIER.init()
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setSize(window.innerWidth, window.innerHeight, false)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.3
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+
+  const physics = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 })
+  const level = new GreyboxWorld(physics, renderer)
+  const cat = new CatController(physics, level.spawn)
+  const rig = new CameraRig(window.innerWidth / window.innerHeight)
+  rig.setCollisionGeometry(level.bvh)
+  rig.reset(cat.x, cat.y, cat.z, 0)
+
+  // kořen, ke kterému se připojí model; yaw drží controller
+  const catRoot = new THREE.Group()
+  level.scene.add(catRoot)
+
+  const input = new Input()
+  input.attach(canvas)
+
+  const hud = new Hud(() => {
+    hud.hideTitle()
+    input.requestLock()
+    playing = true
+  })
+
+  let playing = false
+  let animator: CatAnimator | null = null
+  let modelOffsetY = -CAT.height / 2
+
+  const loader = new GLTFLoader()
+  try {
+    const gltf = await loader.loadAsync(CAT_MODEL_URL)
+    const model = gltf.scene
+    model.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true
+        obj.receiveShadow = true
+        obj.frustumCulled = false
+      }
+    })
+
+    // Model z Blenderu má hlavu k +Z (export z −Y), hra míří k −Z.
+    const holder = new THREE.Group()
+    holder.rotation.y = Math.PI
+    holder.add(model)
+    catRoot.add(holder)
+    animator = new CatAnimator(model, gltf.animations)
+    hud.setHint('cat.glb načten · WASD · Space · Shift')
+  } catch (error) {
+    if (!import.meta.env.DEV) throw error
+    catRoot.add(createDebugCat())
+    modelOffsetY = 0
+    hud.setHint('vývojový model · cat.glb chybí')
+  }
+
+  const scratchPos = { x: 0, y: 0, z: 0 }
+
+  const loop = new Loop(
+    () => input.poll(),
+    (dt) => {
+      if (!playing) return
+      cat.fixedUpdate(dt, input, rig.yaw, input.walk)
+      physics.step()
+      const impact = cat.consumeLanding()
+      if (impact > 0.15) rig.addShake(impact)
+    },
+    (alpha, dt) => {
+      cat.renderPosition(alpha, scratchPos)
+      catRoot.position.set(scratchPos.x, scratchPos.y + modelOffsetY, scratchPos.z)
+      catRoot.rotation.y = cat.renderYaw(alpha)
+
+      rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed)
+      animator?.update(dt, cat.motion, cat.speed)
+
+      renderer.render(level.scene, rig.camera)
+    },
+  )
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight, false)
+    rig.resize(window.innerWidth / window.innerHeight)
+  })
+
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && playing) {
+      playing = false
+      hud.showTitle()
+      hud.setPlayLabel('Pokračovat')
+    }
+  })
+
+  hud.setObjective('Night Market · prototyp')
+  hud.setHint('WASD pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze')
+  loop.start()
+
+  if (import.meta.env.DEV) {
+    Object.assign(window, { __strays: { renderer, level, cat, rig, physics } })
+  }
+}
+
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error)
+  const el = document.createElement('pre')
+  el.style.cssText = 'position:fixed;inset:auto 1rem 1rem;color:#ff6b6b;font:12px monospace;white-space:pre-wrap'
+  el.textContent = `Chyba při startu hry:\n${message}`
+  document.body.appendChild(el)
+  throw error
+})

@@ -1,0 +1,16 @@
+---
+description: Pravidla projektu Strays (zkrácená verze AGENTS.md)
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Strays — pravidla
+
+Plná pravidla jsou v `AGENTS.md`. Tady je to podstatné:
+
+- **Zdroj pravdy:** `docs/SPEC.md` (co), `docs/PROJECT.md` (jak). Rozhodnutí zapisuj do `docs/DECISIONS.md`.
+- **Zákaz assetů z originální hry Stray** a jakéhokoli kódu bez licence. Vše CC0/vlastní, zapsané v `docs/ASSETS.md`.
+- **Žádné `any`** v `src/game` a `src/core`, žádné alokace v `update()`/`fixedUpdate()`, žádné `console.log` v produkci.
+- **Jednotky:** metry, sekundy, radiány. Y nahoru, kočka míří k −Z. Fyzika fixní krok 1/60 s.
+- **Brána před "hotovo":** `npm run typecheck && npm run build && npx vitest run` bez chyb, konzole bez chyb.
+- **Commity:** `feat|fix|docs|chore(scope): …`, jeden commit = jedna změna.

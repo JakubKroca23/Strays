@@ -1,0 +1,86 @@
+/**
+ * Veškeré konstanty hry na jednom místě.
+ * Jednotky: metry, sekundy, radiány.
+ */
+
+export const PHYSICS = {
+  gravity: -22,
+  step: 1 / 60,
+  maxSubSteps: 5,
+} as const
+
+export const CAT = {
+  /** kolizní kapsle */
+  radius: 0.12,
+  height: 0.45,
+  /** výška těžiště nad zemí při stání */
+  pivotHeight: 0.26,
+
+  speed: {
+    walk: 1.2,
+    trot: 2.8,
+    run: 5.5,
+    sprint: 7.0,
+  },
+  /** prahy pro přepínání animací */
+  threshold: {
+    walk: 0.15,
+    trot: 2.0,
+    run: 4.2,
+  },
+
+  accel: 16,
+  decel: 22,
+  airControl: 0.35,
+
+  /** rychlost otáčení k cíli (rad/s) */
+  turnRateSlow: 13,
+  turnRateFast: 6.5,
+  /** otočka na místě při prudké změně směru */
+  turnInPlaceAngle: 2.4,
+  turnInPlaceRate: 9,
+
+  jumpHeight: 0.95,
+  jumpCutMultiplier: 0.45,
+  coyoteTime: 0.12,
+  jumpBufferTime: 0.15,
+
+  stepHeight: 0.35,
+  snapToGround: 0.45,
+  maxSlope: (50 * Math.PI) / 180,
+  minSlide: (32 * Math.PI) / 180,
+
+  /** maximální výška hrany, na kterou kočka vyleze */
+  ledgeGrab: 0.6,
+} as const
+
+export const CAMERA = {
+  distance: 2.1,
+  height: 0.34,
+  lookAhead: 0.3,
+  minPitch: -0.95,
+  maxPitch: 0.55,
+  startPitch: -0.12,
+  sensitivity: 0.0024,
+  gamepadSensitivity: 2.4,
+
+  /** vyhlazení */
+  followLambda: 14,
+  yawLambda: 20,
+  collisionRadius: 0.18,
+  collisionLambda: 12,
+
+  fov: 55,
+  fovRun: 63,
+  fovLambda: 4,
+} as const
+
+export const COLORS = {
+  background: 0x08070f,
+  fog: 0x0c0a18,
+  neon: 0x47f2d0,
+  neonAlt: 0xb06cff,
+  warm: 0xff9d5c,
+  ground: 0x16141f,
+  groundWet: 0x1b1826,
+} as const
