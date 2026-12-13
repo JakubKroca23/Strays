@@ -40,6 +40,15 @@ Legenda: ✅ ověřeno, 🟡 ověřeno částečně / čeká na ruční kontrolu
 | Model kočky | 0,30 MB | — |
 | Statické meshe | sloučené po materiálech (194 → 55 callů) | — |
 
+## Deploy
+
+| Co | Stav |
+|---|---|
+| URL | https://jakubkroca23.github.io/Strays/ |
+| Workflow | `.github/workflows/deploy.yml` (GitHub Actions, Node 22, `npm ci && npm run build`) |
+| Produkční build | ✅ hra se spustí, level i model se načtou, 0 chyb v konzoli (Playwright proti živé URL) |
+| Poznámka | `public/levels/` — Vite kopíruje do `dist` jen `public/`, kořenové `levels/` v produkci chybělo (404) |
+
 ## Co zbývá ručně
 
 - Projít level od začátku do konce na klávesnici i gamepadu a změřit čas (cíl 5–10 min).
