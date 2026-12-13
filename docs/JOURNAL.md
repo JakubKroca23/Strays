@@ -268,6 +268,15 @@
 **Další krok**
 - Poslechnout mix ve hře (kámen vs. plech, hlasitost ambientu pod kroky).
 
+## 2026-12-13 — Session 9: titulka
+
+**Hotovo**
+- Titulka ukazuje jen logo Strays nahoře a tlačítko Hrát. Podtitul a nápověda ovládání jsou pryč.
+- Dokud visí titulka, držák modelu má yaw +π a kamera stojí 1,4 m před čumákem. Po Hrát se vrací gameplay směr (−Z) i herní rig. Pauza, nastavení a HUD beze změny.
+
+**Ověřeno**
+- Headless Chrome bez `autoplay`: logo nahoře, Hrát dole, kočka čelem do kamery. S `?autoplay=1` je držák zase na π/2 a kamera v herní vzdálenosti za zády.
+
 ## 2026-12-13 — Session 10: realističtější pohyb ginger kočky
 
 **Proč**

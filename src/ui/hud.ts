@@ -35,6 +35,11 @@ export class Hud {
     this.hud.hidden = false
   }
 
+  /** Titulka je nahoře (ještě se nehrálo, nebo se vrátila). */
+  isTitleOpen(): boolean {
+    return !this.title.classList.contains('hidden')
+  }
+
   setHudVisible(visible: boolean): void {
     this.hud.hidden = !visible
   }

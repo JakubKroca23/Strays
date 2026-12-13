@@ -11,6 +11,14 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
 ---
 
+## ADR-0017 — Titulka je logo, Hrát a kočka čelem ke kameře
+**Datum:** 2026-12-13
+**Kontext:** Titulní obrazovka měla podtitul, nápovědu ovládání a kočku zády k hráči (gameplay yaw −Z, kamera za ní). Lobby má být jen logo a vstup do hry.
+**Rozhodnutí:** Na titulce zůstává logo Strays nahoře a tlačítko Hrát. Podtitul a nápověda ovládání z titulky mizí. Dokud je titulka vidět, držák modelu má yaw `TITLE.faceCameraYaw` (π) navíc, takže čumák míří do kamery, a kamera stojí před ní (`TITLE.cameraDistance`). Po Hrát se držák vrátí na korekci modelu, rig kamery zase na herní pohled a kočka ve hře míří k −Z. Pauza, nastavení a herní HUD se nemění. Světlo na `catRoot` se s titulkou neotáčí.
+**Důsledky:** Lobby neukazuje ovládání; to zůstává v pauze. Orientace ve hře nezávisí na póze titulky.
+
+---
+
 ## ADR-0016 — Zvuk z ElevenLabs místo procedurálního WebAudio
 **Datum:** 2026-12-13
 **Kontext:** Kroky, dopad, mňau, drápky a ambient byly syntéza v `AudioEngine`. Jakub chtěl všechny zvuky vygenerovat v ElevenLabs a napojit na stejné herní háky.
