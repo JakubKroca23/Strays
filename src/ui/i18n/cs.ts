@@ -29,7 +29,7 @@ export const cs = {
   'controls.gamepad':
     'Levá páčka pohyb · pravá páčka kamera · A skok · RT běh · X interakce · B mňau · Start pauza',
   'controls.touch':
-    'Páčka vlevo dole pohyb · táhnutí jinde kamera · šipka skok (držet) · blesk běh (přepínač) · rámeček použít · vlny mňau',
+    'Páčka vlevo dole pohyb · táhnutí jinde kamera · mřížka vpravo: šipka skok (držet) · blesk běh (přepínač) · rámeček použít · vlny mňau',
 
   'win.title': 'Domov',
   'win.time': 'Cesta domů trvala {time}',

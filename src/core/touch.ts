@@ -1,10 +1,9 @@
 /**
- * Dotykové ovládání pro mobily.
+ * Dotykové ovládání pro mobily (v2).
  *
- * Levý dolní palec drží plovoucí páčku (klidový kroužek ukazuje, kam ho
- * položit). Zbytek obrazovky táhne kameru. Pravý palec má vějíř ikon:
- * šipka = skok (držet), rámeček = použít, blesk = běh (přepínač), vlny = mňau.
- * Popisky jsou jen v aria-label, ať text nepřekáží palci.
+ * Levý palec: měkká palcová zóna s klidovým knoflíkem a plovoucí páčkou.
+ * Pravý palec: čistá mřížka 2×2 (skok největší, běh přepínač, použít, mňau).
+ * Zbytek obrazovky táhne kameru. Popisky jen v aria-label (čeština).
  */
 
 import { TOUCH } from './config'
@@ -109,6 +108,9 @@ export class TouchControls {
     const anchor = document.createElement('div')
     anchor.className = 'touch-anchor'
     anchor.setAttribute('aria-hidden', 'true')
+    const restingKnob = document.createElement('div')
+    restingKnob.className = 'touch-anchor-knob'
+    anchor.appendChild(restingKnob)
 
     this.base = document.createElement('div')
     this.base.className = 'touch-base'
@@ -116,15 +118,16 @@ export class TouchControls {
     this.knob.className = 'touch-knob'
     this.base.appendChild(this.knob)
 
-    const buttons = document.createElement('div')
-    buttons.className = 'touch-buttons'
+    const actions = document.createElement('div')
+    actions.className = 'touch-actions'
     this.jumpBtn = button(labels.jump, 'jump', iconJump())
     const sprintBtn = button(labels.sprint, 'sprint', iconSprint())
     this.interactBtn = button(labels.interact, 'interact', iconInteract())
     this.meowBtn = button(labels.meow, 'meow', iconMeow())
-    buttons.append(this.jumpBtn, this.interactBtn, sprintBtn, this.meowBtn)
+    // pořadí = mřížka 2×2: mňau | běh / použít | skok
+    actions.append(this.meowBtn, sprintBtn, this.interactBtn, this.jumpBtn)
 
-    root.append(look, move, anchor, this.base, buttons)
+    root.append(look, move, anchor, this.base, actions)
     document.body.appendChild(root)
 
     root.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -326,7 +329,7 @@ function addPath(svg: SVGSVGElement, d: string, fill: boolean): void {
   } else {
     path.setAttribute('fill', 'none')
     path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '1.8')
+    path.setAttribute('stroke-width', '1.85')
     path.setAttribute('stroke-linecap', 'round')
     path.setAttribute('stroke-linejoin', 'round')
   }
@@ -335,8 +338,8 @@ function addPath(svg: SVGSVGElement, d: string, fill: boolean): void {
 
 function iconJump(): SVGSVGElement {
   const svg = svgRoot()
-  addPath(svg, 'M12 19V6.5', false)
-  addPath(svg, 'M6.2 12.1 12 6.2l5.8 5.9', false)
+  addPath(svg, 'M12 19V7', false)
+  addPath(svg, 'M7 11.5 12 6.5l5 5', false)
   return svg
 }
 
@@ -348,14 +351,14 @@ function iconSprint(): SVGSVGElement {
 
 function iconInteract(): SVGSVGElement {
   const svg = svgRoot()
-  addPath(svg, 'M9 4.8H6.4A1.6 1.6 0 0 0 4.8 6.4V9', false)
-  addPath(svg, 'M15 4.8h2.6A1.6 1.6 0 0 1 19.2 6.4V9', false)
-  addPath(svg, 'M9 19.2H6.4A1.6 1.6 0 0 1 4.8 17.6V15', false)
-  addPath(svg, 'M15 19.2h2.6a1.6 1.6 0 0 0 1.6-1.6V15', false)
+  addPath(svg, 'M9 5H7a2 2 0 0 0-2 2v2', false)
+  addPath(svg, 'M15 5h2a2 2 0 0 1 2 2v2', false)
+  addPath(svg, 'M9 19H7a2 2 0 0 1-2-2v-2', false)
+  addPath(svg, 'M15 19h2a2 2 0 0 0 2-2v-2', false)
   const dot = document.createElementNS(SVG, 'circle')
   dot.setAttribute('cx', '12')
   dot.setAttribute('cy', '12')
-  dot.setAttribute('r', '1.45')
+  dot.setAttribute('r', '1.5')
   dot.setAttribute('fill', 'currentColor')
   svg.appendChild(dot)
   return svg
@@ -364,13 +367,13 @@ function iconInteract(): SVGSVGElement {
 function iconMeow(): SVGSVGElement {
   const svg = svgRoot()
   const mouth = document.createElementNS(SVG, 'circle')
-  mouth.setAttribute('cx', '5.6')
+  mouth.setAttribute('cx', '5.8')
   mouth.setAttribute('cy', '12')
-  mouth.setAttribute('r', '1.35')
+  mouth.setAttribute('r', '1.4')
   mouth.setAttribute('fill', 'currentColor')
   svg.appendChild(mouth)
-  addPath(svg, 'M9.6 9.15a3.7 3.7 0 0 1 0 5.7', false)
-  addPath(svg, 'M12.7 6.7a6.6 6.6 0 0 1 0 10.6', false)
-  addPath(svg, 'M15.7 4.5a9.2 9.2 0 0 1 0 15', false)
+  addPath(svg, 'M9.8 9.2a3.6 3.6 0 0 1 0 5.6', false)
+  addPath(svg, 'M12.9 6.8a6.5 6.5 0 0 1 0 10.4', false)
+  addPath(svg, 'M15.9 4.6a9 9 0 0 1 0 14.8', false)
   return svg
 }
