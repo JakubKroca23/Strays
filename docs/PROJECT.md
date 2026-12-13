@@ -9,6 +9,7 @@
 | fyzika | Rapier 3D (WASM, compat) | kinematický character controller, stabilní |
 | kamera kolize | three-mesh-bvh | rychlé raycasty proti levelu |
 | post-processing | EffectComposer: UnrealBloom + SMAA + OutputPass (jen `high`) | jemný bloom luceren a oken, čisté hrany |
+| IBL | PMREM soumrakové scény (`core/env.ts`, jen `high`) | odrazy na mokrém asfaltu a kovu |
 | testy | Vitest | čistá logika bez WebGL |
 | UI | DOM overlay + CSS | žádný framework v herní smyčce |
 
@@ -25,6 +26,7 @@ src/
     quality.ts         odhad GPU → tier low/high
     settings.ts        hlasitost, citlivost, kvalita (localStorage)
     post.ts            bloom + SMAA + OutputPass na high
+    env.ts             soumrakové IBL (PMREM) pro high
     audio.ts           WebAudio, klipy z public/audio/
     save.ts            localStorage, verze schématu
     math.ts            čisté pomocné funkce (testované)
@@ -206,7 +208,8 @@ dobíhá yaw při zatáčce a kompenzuje náklon. Ginger nemá samostatný krk/u
 - Dynamické bedny zůstávají samostatné; spící tělesa se nesynchronizují každý snímek.
 - Stíny: jedna směrová lampa, která následuje hráče; mapa 1024/2048 podle tieru.
 - Post-processing jen na `high`; `low` renderuje přímo do plátna.
-- Okraj města: 64 draw callů a ~57 tisíc trojúhelníků včetně kočky (limit SPECu 150 / 300 tisíc).
+- IBL (soumrakový PMREM) jen na `high`; asfalt má clearcoat, louže proceduralní fresnel.
+- Okraj města: ~64–80 draw callů a ~58 tisíc trojúhelníků včetně kočky (limit SPECu 150 / 300 tisíc).
 
 ## Ladění
 
@@ -223,6 +226,7 @@ dobíhá yaw při zatáčce a kompenzuje náklon. Ginger nemá samostatný krk/u
 |---|---|---|
 | pixel ratio | max 1,5 | max 2 |
 | shadow mapa | 1024, rozsah 24 m | 2048, rozsah 34 m |
+| IBL | žádné | PMREM (GPU) / cube mapa (software), intensity ~0,26–0,3 |
 | post-processing | žádný | bloom + SMAA + OutputPass |
 
 ## Zvuk

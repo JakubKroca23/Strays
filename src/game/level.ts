@@ -129,30 +129,33 @@ export interface LevelData {
   cats?: CatNpcDef[]
 }
 
+/** Materiály s clearcoatem (mokrá silnice) — MeshPhysicalMaterial. */
+const WET_PHYSICAL = new Set(['asphalt', 'wetStone'])
+
 const MATERIALS: Record<string, MaterialDef> = {
-  stone: { color: 0x6e6a64, roughness: 0.92 },
-  asphalt: { color: 0x525860, roughness: 0.92 },
-  dirt: { color: 0x7a6a52, roughness: 0.97 },
-  grass: { color: 0x5c6b45, roughness: 1 },
-  concrete: { color: 0x8b847a, roughness: 0.9 },
-  wetStone: { color: 0x2e3338, roughness: 0.42, metalness: 0.2 },
-  brick: { color: 0x7d5a4a, roughness: 0.93 },
-  plaster: { color: 0xa3988c, roughness: 0.9 },
-  metal: { color: 0x5e666e, roughness: 0.48, metalness: 0.62 },
-  darkMetal: { color: 0x343a40, roughness: 0.62, metalness: 0.5 },
-  wood: { color: 0x6b4f3a, roughness: 0.9 },
-  fabric: { color: 0x6d453c, roughness: 0.95 },
-  bush: { color: 0x3e5634, roughness: 1 },
-  weed: { color: 0x4e6138, roughness: 1 },
-  weedDry: { color: 0x7a7044, roughness: 1 },
-  sign: { color: 0xd2c48a, roughness: 0.72 },
-  city: { color: 0x3c3a38, roughness: 0.92 },
-  windowWarm: { color: 0x2a160e, roughness: 0.25, emissive: 0xffb060, emissiveIntensity: 0.85 },
-  windowCool: { color: 0x121820, roughness: 0.2, emissive: 0xa8c0dc, emissiveIntensity: 0.4 },
-  cityGlow: { color: 0x1a120c, roughness: 0.4, emissive: 0xff7a3c, emissiveIntensity: 1.05 },
-  goal: { color: 0x2a1c12, roughness: 0.45, emissive: 0xffc890, emissiveIntensity: 1.5 },
-  puddle: { color: 0x2a3138, roughness: 0.06, metalness: 0.12, opacity: 0.62 },
-  bulb: { color: 0x2a1c10, emissive: 0xffc890, emissiveIntensity: 2.4 },
+  stone: { color: 0x5f5b55, roughness: 0.88, metalness: 0.04 },
+  asphalt: { color: 0x4a505a, roughness: 0.42, metalness: 0.14 },
+  dirt: { color: 0x6e5e48, roughness: 0.94, metalness: 0.02 },
+  grass: { color: 0x4f5e3c, roughness: 0.96, metalness: 0.02 },
+  concrete: { color: 0x7e786e, roughness: 0.86, metalness: 0.06 },
+  wetStone: { color: 0x343a42, roughness: 0.28, metalness: 0.22 },
+  brick: { color: 0x6f4f42, roughness: 0.9, metalness: 0.04 },
+  plaster: { color: 0x968b7f, roughness: 0.87, metalness: 0.03 },
+  metal: { color: 0x555d66, roughness: 0.38, metalness: 0.72 },
+  darkMetal: { color: 0x2c3238, roughness: 0.5, metalness: 0.58 },
+  wood: { color: 0x5f4634, roughness: 0.86, metalness: 0.02 },
+  fabric: { color: 0x624038, roughness: 0.92, metalness: 0.0 },
+  bush: { color: 0x364c2e, roughness: 0.98, metalness: 0.0 },
+  weed: { color: 0x455836, roughness: 0.98, metalness: 0.0 },
+  weedDry: { color: 0x6e6540, roughness: 0.98, metalness: 0.0 },
+  sign: { color: 0xc4b67e, roughness: 0.68, metalness: 0.08 },
+  city: { color: 0x343230, roughness: 0.9, metalness: 0.08 },
+  windowWarm: { color: 0x1c100a, roughness: 0.18, emissive: 0xffb060, emissiveIntensity: 1.05 },
+  windowCool: { color: 0x0e141c, roughness: 0.16, emissive: 0xa8c0dc, emissiveIntensity: 0.55 },
+  cityGlow: { color: 0x16100a, roughness: 0.32, emissive: 0xff7a3c, emissiveIntensity: 1.25 },
+  goal: { color: 0x241810, roughness: 0.35, emissive: 0xffc890, emissiveIntensity: 1.7 },
+  puddle: { color: 0x1a2228, roughness: 0.04, metalness: 0.15, opacity: 0.72 },
+  bulb: { color: 0x2a1c10, emissive: 0xffc890, emissiveIntensity: 2.8 },
 }
 
 interface DynamicProp {
@@ -188,6 +191,8 @@ export class Level {
 
   private sun: THREE.DirectionalLight | null = null
   private sky: THREE.Mesh | null = null
+  private puddleMaterial: THREE.ShaderMaterial | null = null
+  private readonly skyDef: SkyDef | undefined
   private readonly colliderGeoms: THREE.BufferGeometry[] = []
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>()
   private readonly dynamics: DynamicProp[] = []
@@ -201,6 +206,7 @@ export class Level {
     this.spawn = { x: data.spawn.x, y: 0.6, z: data.spawn.z, yaw: data.spawn.yaw }
     this.checkpoints = data.checkpoints
     this.goal = data.goal
+    this.skyDef = data.sky
 
     this.setupLights(data, quality)
     for (const b of data.boxes) this.addBox(b)
@@ -227,8 +233,9 @@ export class Level {
     sun.shadow.camera.right = extent
     sun.shadow.camera.top = extent
     sun.shadow.camera.bottom = -extent
-    sun.shadow.bias = -0.0008
-    sun.shadow.normalBias = 0.03
+    sun.shadow.bias = -0.0006
+    sun.shadow.normalBias = 0.035
+    sun.shadow.radius = quality === 'low' ? 1.5 : 2.5
     this.scene.add(sun)
     this.scene.add(sun.target)
     this.sun = sun
@@ -248,7 +255,7 @@ export class Level {
     const cached = this.materials.get(name)
     if (cached) return cached
     const def = MATERIALS[name] ?? MATERIALS.stone
-    const mat = new THREE.MeshStandardMaterial({
+    const common = {
       color: def.color,
       roughness: def.roughness ?? 0.85,
       metalness: def.metalness ?? 0.05,
@@ -256,10 +263,94 @@ export class Level {
       emissiveIntensity: def.emissiveIntensity ?? 1,
       transparent: def.opacity !== undefined && def.opacity < 1,
       opacity: def.opacity ?? 1,
-    })
+    }
+    const mat = WET_PHYSICAL.has(name)
+      ? new THREE.MeshPhysicalMaterial({
+          ...common,
+          clearcoat: name === 'asphalt' ? 0.42 : 0.55,
+          clearcoatRoughness: name === 'asphalt' ? 0.28 : 0.18,
+          reflectivity: 0.45,
+        })
+      : new THREE.MeshStandardMaterial(common)
     if (name === 'weed' || name === 'weedDry') mat.side = THREE.DoubleSide
     this.materials.set(name, mat)
     return mat
+  }
+
+  /**
+   * Louže: proceduralní odraz nebe + fresnel. Levnější než Reflector
+   * (žádný druhý render scény), pořád čitelné mokré zrcadlení.
+   */
+  private createPuddleMaterial(sky: SkyDef | undefined): THREE.ShaderMaterial {
+    const zenith = sky?.zenith ?? 0x1a2740
+    const horizon = sky?.horizon ?? 0x9a7d6a
+    const glow = sky?.glow ?? 0xff6b32
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      fog: false,
+      uniforms: {
+        uZenith: { value: new THREE.Color(zenith) },
+        uHorizon: { value: new THREE.Color(horizon) },
+        uGlow: { value: new THREE.Color(glow) },
+        uGlowDir: {
+          value: new THREE.Vector3(sky?.glowX ?? -0.28, 0.04, sky?.glowZ ?? -1).normalize(),
+        },
+        uTint: { value: new THREE.Color(0x1a2228) },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vWorldPos = world.xyz;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        uniform vec3 uZenith;
+        uniform vec3 uHorizon;
+        uniform vec3 uGlow;
+        uniform vec3 uGlowDir;
+        uniform vec3 uTint;
+
+        vec3 skyColor(vec3 dir) {
+          vec3 d = normalize(dir);
+          float elev = pow(clamp(d.y * 0.5 + 0.5, 0.0, 1.0), 1.05);
+          vec3 col = mix(uHorizon, uZenith, elev);
+          float ground = clamp(-d.y, 0.0, 1.0);
+          col = mix(col, uTint * 0.55, ground);
+          vec3 along = normalize(vec3(d.x, 0.0, d.z) + 1e-4);
+          vec3 aim = normalize(vec3(uGlowDir.x, 0.0, uGlowDir.z) + 1e-4);
+          float lobe = pow(max(dot(along, aim), 0.0), 4.5);
+          float band = exp(-pow((d.y - 0.03) * 7.5, 2.0));
+          col += uGlow * lobe * band * 0.95;
+          return col;
+        }
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 R = reflect(-V, N);
+          vec3 refl = skyColor(R);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+          float edge = 1.0 - smoothstep(0.5, 1.0, length(vUv - 0.5) * 2.0);
+          float alpha = mix(0.45, 0.88, fresnel) * edge;
+          vec3 col = mix(uTint, refl, 0.62 + fresnel * 0.35);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    })
   }
 
   /**
@@ -267,10 +358,10 @@ export class Level {
    * a mlha scény se na ni neaplikuje — barva obzoru se s mlhou schoduje v JSON.
    */
   private addSky(sky: SkyDef | undefined): void {
-    const zenith = sky?.zenith ?? 0x16304f
-    const horizon = sky?.horizon ?? 0xb5a08c
+    const zenith = sky?.zenith ?? 0x1a2740
+    const horizon = sky?.horizon ?? 0x9a7d6a
     const glow = sky?.glow ?? 0xff6b32
-    const geo = new THREE.SphereGeometry(120, 28, 18)
+    const geo = new THREE.SphereGeometry(140, 36, 22)
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -298,15 +389,20 @@ export class Level {
         uniform vec3 uGlowDir;
         void main() {
           vec3 dir = normalize(vDir);
-          float elev = pow(clamp(dir.y, 0.0, 1.0), 0.55);
+          float elev = pow(clamp(dir.y * 0.5 + 0.5, 0.0, 1.0), 1.15);
           vec3 col = mix(uHorizon, uZenith, elev);
-          float below = clamp(-dir.y * 2.5, 0.0, 1.0);
-          col = mix(col, uHorizon * 0.85, below);
-          vec3 along = vec3(dir.x, 0.0, dir.z);
-          vec3 aim = vec3(uGlowDir.x, 0.0, uGlowDir.z);
-          float lobe = pow(max(dot(normalize(along), normalize(aim)), 0.0), 4.0);
-          float band = exp(-pow((dir.y - 0.04) * 9.0, 2.0));
-          col += uGlow * lobe * band * 0.9;
+          // jemná atmosférická mlha u obzoru
+          float haze = exp(-pow(dir.y * 6.0, 2.0));
+          col = mix(col, uHorizon * 1.05, haze * 0.35);
+          float below = clamp(-dir.y * 2.2, 0.0, 1.0);
+          col = mix(col, uHorizon * 0.55, below);
+          vec3 along = normalize(vec3(dir.x, 0.0, dir.z) + 1e-4);
+          vec3 aim = normalize(vec3(uGlowDir.x, 0.0, uGlowDir.z) + 1e-4);
+          float lobe = pow(max(dot(along, aim), 0.0), 4.2);
+          float band = exp(-pow((dir.y - 0.035) * 8.5, 2.0));
+          col += uGlow * lobe * band * 1.05;
+          // jemný zenithový scatter
+          col += uZenith * 0.04 * elev;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -456,10 +552,11 @@ export class Level {
       }
       case 'lamp': {
         this.propBox(def.x, y + 1.6, def.z, 0.08, 3.2, 0.08, 'darkMetal', 0, false)
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), this.material('bulb'))
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), this.material('bulb'))
         bulb.position.set(def.x, y + 3.15, def.z)
         this.scene.add(bulb)
-        const light = new THREE.PointLight(0xffc48a, 14, 16, 2)
+        // sodíková lucerna — teplý kužel, krátký dosah
+        const light = new THREE.PointLight(0xffb060, 11, 14, 2)
         light.position.set(def.x, y + 3.1, def.z)
         this.scene.add(light)
         break
@@ -483,13 +580,16 @@ export class Level {
         break
       case 'puddle': {
         const size = def.size ?? 1
-        const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 24), this.material('puddle'))
+        if (!this.puddleMaterial) this.puddleMaterial = this.createPuddleMaterial(this.skyDef)
+        const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), this.puddleMaterial)
         puddle.rotation.x = -Math.PI / 2
         puddle.rotation.z = rot
-        puddle.position.set(def.x, y + 0.03, def.z)
-        puddle.scale.set(size * 1.35, size, 1)
+        // asfaltový box má horní hranu ~0,04 m — louže musí být nad ní
+        puddle.position.set(def.x, y + 0.055, def.z)
+        puddle.scale.set(size * 1.45, size * 1.1, 1)
         puddle.receiveShadow = true
         puddle.castShadow = false
+        puddle.renderOrder = 2
         this.scene.add(puddle)
         break
       }
@@ -626,6 +726,7 @@ export class Level {
     interface Group {
       material: THREE.Material
       castShadow: boolean
+      renderOrder: number
       geometries: THREE.BufferGeometry[]
     }
     const groups = new Map<string, Group>()
@@ -638,13 +739,14 @@ export class Level {
       if (!material) continue
       child.updateMatrix()
       const cloned = child.geometry.clone().applyMatrix4(child.matrix)
-      const key = `${material.uuid}|${child.castShadow ? 1 : 0}`
+      const key = `${material.uuid}|${child.castShadow ? 1 : 0}|${child.renderOrder}`
       const group = groups.get(key)
       if (group) group.geometries.push(cloned)
       else
         groups.set(key, {
           material,
           castShadow: child.castShadow,
+          renderOrder: child.renderOrder,
           geometries: [cloned],
         })
       originals.push(child)
@@ -664,6 +766,7 @@ export class Level {
       const mesh = new THREE.Mesh(merged, group.material)
       mesh.castShadow = group.castShadow
       mesh.receiveShadow = true
+      mesh.renderOrder = group.renderOrder
       this.scene.add(mesh)
       if (group.geometries.length > 1) {
         for (const geometry of group.geometries) geometry.dispose()

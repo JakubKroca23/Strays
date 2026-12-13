@@ -295,6 +295,26 @@
 **Další krok**
 - Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
 
+## 2026-12-13 — Session 15: realističtější grafika prostředí
+
+**Proč**
+- Jakub chce realističtější look celkově. SPEC už říká venkovní soumrak; grafika ještě působila plochě (flat Standard materiály, slabé IBL, louže bez odrazu).
+
+**Hotovo**
+- `src/core/env.ts`: soumrakové IBL (PMREM) jen na `high`.
+- Materiály: clearcoat asfalt/`wetStone`, realističtější roughness/metalness, sodíkové lucerny.
+- Louže: proceduralní fresnel + odraz nebe (bez Reflectoru / druhého passu).
+- Nebe/fog/hemi/sun v `city-edge.json` laděné na hustší soumrak; bloom jemnější.
+- ADR-0024; `cat.glb` a audio beze změny.
+
+**Ověřeno**
+- Gate: typecheck, build, vitest (38/38).
+- Headless SwiftShader (`quality=high`): ~78 draw callů / ~58,3k tris při přímém renderu scény; post active; cube IBL (PMREM na software zasekává). Screenshoty v agent store `media/realistic-graphics/`.
+- FPS na SwiftShaderu není relevantní (2–5); rozpočet draw/tri drží limity SPECu.
+
+**Další krok**
+- Ruční fps na referenční GPU @ 1080p (`?debug=1&quality=high`).
+
 ## 2026-12-13 — Session 14: dotykové ovládání v2
 
 **Proč**
