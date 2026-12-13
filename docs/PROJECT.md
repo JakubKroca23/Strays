@@ -25,7 +25,7 @@ src/
     quality.ts         odhad GPU → tier low/high
     settings.ts        hlasitost, citlivost, kvalita (localStorage)
     post.ts            bloom + SMAA + OutputPass na high
-    audio.ts           WebAudio, procedurální zvuky a ambient
+    audio.ts           WebAudio, klipy z public/audio/
     save.ts            localStorage, verze schématu
     math.ts            čisté pomocné funkce (testované)
     debug.ts           dev overlay, jen v DEV
@@ -221,4 +221,4 @@ náklon těla, takže zůstává vodorovně.
 
 ## Zvuk
 
-Procedurální WebAudio (`src/core/audio.ts`) — žádné audio soubory. Kroky (filtrovaný šum + tělo), dopad (sine sweep + šum), mňau (saw s formanty), drápky (šum s rostoucím filtrem) a tichý ambient (hnědý šum + nízký tón města). Startuje se až po kliknutí na Hrát kvůli autoplay policy.
+`src/core/audio.ts` přehrává klipy z `public/audio/` (ElevenLabs SFX v3, viz `docs/ASSETS.md`). Jeden `AudioContext`, master gain, smyčka `ambient-dusk.mp3` a pool one-shotů. Háky: kroky podle vzdálenosti a povrchu (`stone` / `metal` / `wood`), dopad, mňau na Q, drápky, rozjezd bedny, klik tlačítek pauzy. Startuje se až po kliknutí na Hrát kvůli autoplay policy.

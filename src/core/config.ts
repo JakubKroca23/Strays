@@ -95,3 +95,29 @@ export const COLORS = {
   robotEye: 0x47f2d0,
   robotWarm: 0x1a1008,
 } as const
+
+/** Hlasitost klipů před master gainem. Špičky one-shotů jsou srovnané na cca −10 dBFS. */
+export const AUDIO = {
+  meow: 0.85,
+  land: 0.8,
+  scratch: 0.7,
+  push: 0.7,
+  click: 0.4,
+  ambient: 0.9,
+  step: {
+    stone: 0.55,
+    metal: 0.4,
+    wood: 0.5,
+  },
+  /** one-shot hlasy, založené jednou v AudioEngine.start() */
+  voices: 8,
+} as const
+
+/** Dynamické bedny: práh rozjezdu a prodleva mezi zvuky. */
+export const CRATE = {
+  /** posun za snímek (m), od kterého se bedna počítá jako rozjetá */
+  pushStep: 0.002,
+  pushCooldown: 0.55,
+  /** po startu hry ignorovat dosednutí těles (s) */
+  pushQuiet: 0.75,
+} as const

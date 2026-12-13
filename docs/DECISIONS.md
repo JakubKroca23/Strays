@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0015 — Zvuk z ElevenLabs místo procedurálního WebAudio
+**Datum:** 2026-12-13
+**Kontext:** Kroky, dopad, mňau, drápky a ambient byly syntéza v `AudioEngine`. Jakub chtěl všechny zvuky vygenerovat v ElevenLabs a napojit na stejné herní háky.
+**Rozhodnutí:** Klipy v `public/audio/` z modelu `eleven_text_to_sound_v3` (flow `tixrLcqTWYXUslu5DvlZ`). Přehrává je jeden `AudioContext`: master gain, smyčka ambientu a pool osmi one-shot hlasů založený v `start()`. `AudioBufferSourceNode` vzniká jen při samotném zvuku, protože ho WebAudio neumí přehrát podruhé. Povrch kroku (`stone` / `metal` / `wood`) zůstává argument `footstep`. Rozjezd dynamické bedny hlásí `crateStartedMoving` (práh 2 mm za snímek, prodleva 0,55 s) a první 0,75 s hry se polyká dosednutí. Klik je jen na tlačítkách pauzy, ne na titulce ani dotykovém HUD. Dialog zůstává text — procedurální engine pro něj zvuk neměl. Špičky one-shotů jsou gainem srovnané na cca −10 dBFS, bez druhé generace.
+**Důsledky:** Hra vozí asi 140 kB mp3. Licence je výstup účtu ElevenLabs (komerční užití dle jejich podmínek), ne CC0. Další variace z téže generace zůstaly na flow a do repa se necommitovaly.
+**Souvisí:** `docs/ASSETS.md`.
+
+---
+
 ## ADR-0014 — Sekundární pohyb v runtime: ocas, hlava a náklon těla
 **Datum:** 2026-12-13
 **Kontext:** I s plynulým mícháním klipů vypadal ocas a hlava „přilepeně“ — klipy jsou jen 30fps pózy a neumí reagovat na zatáčení, zrychlení ani vzduch.

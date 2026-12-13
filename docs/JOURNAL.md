@@ -242,3 +242,17 @@
 **Ověřeno**
 - Výchozí kočka se načte, 10 klipů, 32 kostí, 0 chyb; skok funguje; draw calls 43–49, ~52,7k tris.
 - `?cat=vuena` i `?cat=procedural` se načtou bez chyb.
+
+## 2026-12-13 — Session 7: zvuk z ElevenLabs
+
+**Hotovo**
+- Devět klipů v `public/audio/`: mňau, krok kámen/plech/dřevo, dopad, drápky, posun bedny, UI klik, smyčka soumraku na kraji města. Model `eleven_text_to_sound_v3`, první take z každé generace. Špičky one-shotů srovnané gainem na cca −10 dBFS.
+- `AudioEngine` už nesyntetizuje. Stejné háky: kroky podle vzdálenosti a povrchu, dopad, mňau na Q, drápky. Nově rozjezd dynamické bedny a klik tlačítek pauzy.
+- Dialog zůstává text. Titulka a dotykový HUD beze změny.
+
+**Ověřeno**
+- Soubory jsou mp3, one-shoty 4–12 kB, ambient 84 kB, špičky one-shotů cca −10 dBFS.
+- Brána: typecheck 0, build bez chyb, vitest 31/31.
+
+**Další krok**
+- Poslechnout mix ve hře (kámen vs. plech, hlasitost ambientu pod kroky).
