@@ -2,11 +2,19 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
-## ADR-0015 — Titulka je logo, Hrát a kočka čelem ke kameře
+## ADR-0017 — Titulka je logo, Hrát a kočka čelem ke kameře
 **Datum:** 2026-12-13
 **Kontext:** Titulní obrazovka měla podtitul, nápovědu ovládání a kočku zády k hráči (gameplay yaw −Z, kamera za ní). Lobby má být jen logo a vstup do hry.
 **Rozhodnutí:** Na titulce zůstává logo Strays nahoře a tlačítko Hrát. Podtitul a nápověda ovládání z titulky mizí. Dokud je titulka vidět, držák modelu má yaw `TITLE.faceCameraYaw` (π) navíc, takže čumák míří do kamery, a kamera stojí před ní (`TITLE.cameraDistance`). Po Hrát se držák vrátí na korekci modelu, rig kamery zase na herní pohled a kočka ve hře míří k −Z. Pauza, nastavení a herní HUD se nemění. Světlo na `catRoot` se s titulkou neotáčí.
 **Důsledky:** Lobby neukazuje ovládání; to zůstává v pauze. Orientace ve hře nezávisí na póze titulky.
+
+---
+
+## ADR-0015 — Dotykové ovládání: palcové zóny a ikony
+**Datum:** 2026-12-13
+**Kontext:** Čtyři textová tlačítka v řadě (Skok / Běh / Použít / Mňau) byla malá, popisky se praly s palcem a skok s interakcí ležely přes spodní hranu obrazu. Běh jako přidržení navíc blokoval pravý palec, který zároveň táhne kameru.
+**Rozhodnutí:** Levý dolní palec má plovoucí páčku a klidový kroužek, který ukazuje, kam ho položit. Zbytek obrazovky táhne kameru. Akce jsou vějíř ikon v pravém dolním rohu: velká šipka = skok (držet, kvůli variabilní výšce), rámeček = použít, blesk = běh jako přepínač, vlny = mňau. Viditelný text na tlačítkách není; čeština zůstává v `aria-label`. Klávesnice a gamepad se nemění. Vrstva je dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Palce mají oddělené zóny a střed obrazu zůstává volný. Běh se na dotyku zapíná klepnutím a drží, dokud se na blesk neklepne znovu. Shift na klávesnici je pořád přidržení. Nápověda u plachty a robota na dotyku neukazuje klávesu E.
 
 ---
 
