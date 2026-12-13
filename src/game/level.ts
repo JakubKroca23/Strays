@@ -3,6 +3,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat'
 import { MeshBVH } from 'three-mesh-bvh'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { CRATE } from '../core/config'
+import type { CatNpcDef } from './npc/stray-cat'
 
 /** Deklarativní level: JSON popisuje krabice, props, světla a triggery. */
 
@@ -124,6 +125,8 @@ export interface LevelData {
   tarp?: TarpDef
   /** NPC s dialogem (volitelné) */
   npcs?: NpcDef[]
+  /** toulavé kočky se srstí (volitelné) — bez fyziky a dialogu */
+  cats?: CatNpcDef[]
 }
 
 const MATERIALS: Record<string, MaterialDef> = {

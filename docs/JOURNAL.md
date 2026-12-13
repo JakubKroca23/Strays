@@ -295,6 +295,18 @@
 **Další krok**
 - Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
 
+## 2026-12-13 — Session 13: NPC kočky v barvách
+
+**Hotovo**
+- Pět toulavých koček v `city-edge.json` (`cats[]`): black, grey, white, calico, tabby — mimo střed silnice a cíl.
+- Stejný `cat.glb` jako hráč, `SkeletonUtils.clone` + runtime remap ginger albeda do sdílených CanvasTexture (`coat.ts`).
+- Chování: idle / krátké toulání v `wander` poloměru, bez Rapier a bez interakce (neblokuje cestu ani výhru).
+- ADR-0022, ASSETS, testy `tests/coat.test.ts`.
+- Gate: typecheck, build, vitest 44/44. Screenshoty v store `media/npc-cats/`.
+
+**Další krok**
+- Případně levnější LOD / sdílený skeleton, až poroste počet NPC.
+
 ## 2026-12-13 — Session 12: realistic-cat-v2 (méně skluzu)
 
 **Proč**

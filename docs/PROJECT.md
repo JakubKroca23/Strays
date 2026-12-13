@@ -44,6 +44,8 @@ src/
       tarp.ts          plachta přes průchod — tři škrábnutí a spadne
     npc/
       vendor.ts        robotí prodavač s dialogem a reakcí na mňau
+      coat.ts          remap ginger albeda → black/grey/white/calico/tabby
+      stray-cat.ts     NPC kočka (idle/toulání, bez fyziky)
   ui/
     hud.ts             titulky, cíl, nápověda, dialog
     menu.ts            pauza, nastavení, ovládání

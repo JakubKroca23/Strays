@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0022 — NPC kočky jako přebarvené klony ginger modelu
+**Datum:** 2026-12-13
+**Kontext:** Jakub chce v okraji města další kočky v jiných barvách než hráčova ginger. Nesmí rozbít rozpočet (150 draw callů / 300k tris), cestu ani výhru, a nesmí sahat do audio / touch HUD / shader PRů.
+**Rozhodnutí:** Pět NPC (`black`, `grey`, `white`, `calico`, `tabby`) je `SkeletonUtils.clone` stejného `cat.glb`. Srst vzniká runtime remapem ginger albeda do CanvasTexture (sdílená na coat), oči a normály beze změny. Spawn je v `city-edge.json` → `cats[]`, mimo střed silnice a cíl. Bez Rapier těles a bez interakce — jen idle / krátké toulání v `wander` poloměru. Vuena/procedural (`?cat=`) NPC nepřidává.
+**Důsledky:** +5× ~25k tris a pár draw callů, pořád pod limitem. Žádný nový GLB. Licence zůstává BlenderKit RF mesh + vlastní remap v `docs/ASSETS.md`.
+**Souvisí:** ADR-0003 (žádné assety ze Stray), ADR-0019 (city-edge).
+
+---
+
 ## ADR-0021 — Delší krok ginger kočky: dřep, protrakce, frekvence dle rychlosti
 **Datum:** 2026-12-13
 **Kontext:** ADR-0018 peče IK klipy, ale tlapky pořád kloužou: noha má dosah ~14 cm a v klidu je skoro natažená, takže horizontální krok byl ~11 cm při 1,35 Hz (~0,15 m/s), zatímco chůze je 1,2 m/s. Jakub chce ještě realističtější pohyb.

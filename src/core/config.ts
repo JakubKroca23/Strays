@@ -115,6 +115,28 @@ export const COLORS = {
   robotDark: 0x141821,
   robotEye: 0x47f2d0,
   robotWarm: 0x1a1008,
+
+  /** NPC srst — cílové RGB po remapování ginger albeda (0–1). */
+  coatBlack: [0.09, 0.08, 0.085] as const,
+  coatGrey: [0.52, 0.5, 0.5] as const,
+  coatWhite: [0.92, 0.91, 0.9] as const,
+  /** stříbrno-hnědý tabby — čitelně jiný než hráčova ginger */
+  coatTabby: [0.42, 0.36, 0.32] as const,
+  coatTabbyStripe: [0.22, 0.18, 0.16] as const,
+  coatCalicoOrange: [0.72, 0.38, 0.14] as const,
+  coatCalicoBlack: [0.1, 0.09, 0.09] as const,
+  coatCalicoWhite: [0.9, 0.88, 0.86] as const,
+} as const
+
+/** NPC kočky: chůze a idle mimo cestu hráče. */
+export const STRAY_CAT = {
+  /** rychlost toulání (m/s) — pod prahem klusu */
+  walkSpeed: 0.85,
+  /** min/max klidu mezi krátkými procházkami (s) */
+  idleMin: 2.4,
+  idleMax: 6.5,
+  /** výchozí poloměr toulání, když level neuvede `wander` (m) */
+  wanderDefault: 1.8,
 } as const
 
 /**
