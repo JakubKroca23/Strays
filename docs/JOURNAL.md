@@ -295,6 +295,24 @@
 **Další krok**
 - Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
 
+## 2026-12-13 — Session 12: realistic-cat-v2 (méně skluzu)
+
+**Proč**
+- Jakub: pohyb a model mají být ještě realističtější. Po ADR-0018 tlapky pořád kloužou — dosah ~14 cm vs. 1,2–7 m/s.
+
+**Hotovo**
+- `tools/ginger_ik.mjs`: hlubší dřep, `slideRoot` (protrakce lopatky/kyčle), delší stride (~20–23 cm), plošší došlap, výraznější flex páteře u cvalu, jemnější idle look.
+- `gaitRate(weights, speed)` + `GAIT_STRIDE` — frekvence sleduje světovou rychlost se stropem.
+- Ginger ocas: větší lag špičky; hlava/Bone002 spring follow-through při yaw.
+- ADR-0021. `?cat=vuena` / `?cat=procedural` beze změny.
+
+**Zjištění**
+- Walk dx tlapky ~0,21 m (dřív ~0,11). I tak chůze při 1,2 m/s nepokryje plnou rychlost bez nepřirozeně vysoké frekvence.
+- Klus/cval sklouzávají víc — limit rigu, ne chybějící fáze.
+
+**Další krok**
+- Až půjde sáhnout do `.blend` constraints, srovnat pečené IK. Nebo runtime ground lock ve stance.
+
 ## 2026-12-13 — Session 11: venkovní okraj města
 
 **Hotovo**

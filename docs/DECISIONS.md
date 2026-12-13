@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0021 — Delší krok ginger kočky: dřep, protrakce, frekvence dle rychlosti
+**Datum:** 2026-12-13
+**Kontext:** ADR-0018 peče IK klipy, ale tlapky pořád kloužou: noha má dosah ~14 cm a v klidu je skoro natažená, takže horizontální krok byl ~11 cm při 1,35 Hz (~0,15 m/s), zatímco chůze je 1,2 m/s. Jakub chce ještě realističtější pohyb.
+**Rozhodnutí:** V `tools/ginger_ik.mjs` hlubší dřep (uvolní dosah), protrakce/retrakce kořene nohy (`slideRoot`) a delší stride (~20–23 cm za cyklus). Laterální chůze, diagonální klus a rotary cval zůstávají. `gaitRate(weights, speed)` ladí frekvenci vůči `GAIT_STRIDE`, se vizuálním stropem (chůze ~2,4 Hz × 1,45). Runtime: ginger ocas má větší zpoždění špičky; hlava/Bone002 dobíhá yaw při zatáčce. `?cat=vuena` a `?cat=procedural` beze změny klipů. Žádné nové kosti.
+**Důsledky:** Chůze pokryje víc světové rychlosti (~0,6–0,7 m/s z ~1,2). Klus a cval pořád kloužou (strop frekvence × krátký dosah nestačí na 2,8–7 m/s). Y tlapky může jít lehce pod 0 při extrémním došlapu. Mesh a textury se nemění.
+**Souvisí:** ADR-0018, ADR-0014.
+
+---
+
 ## ADR-0020 — Tišší přirozené kroky
 **Datum:** 2026-12-13
 **Kontext:** Po napojení ElevenLabs klipů (ADR-0016) byly kroky hlasité a nepřirozené: špičky ~ −7 dBFS jako mňau, klipy ~0,5 s s předšumem se při běhu překrývaly do smyčky, rate jitter byl skoro nulový a lag frame mohl spustit až 3 kroky najednou.

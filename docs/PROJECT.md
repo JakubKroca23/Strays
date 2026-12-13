@@ -128,7 +128,8 @@ parametricky a váhy vznikají při generování. `rig_cat.py` poskytuje `Poser`
 - Bez hair particles (do GLB se neexportují), subsurf level 1.
 - Chybí samostatný krk/head/ear/jaw — hlava je `Bone004`.
 - Klipy: IK bake (`tools/ginger_ik.mjs`) na `paw_control_*` / `leg3_control_*`.
-  Došlap drží tlapku u země, švih ji zvedne. Ocas v klipech je v klidu.
+  Došlap drží tlapku u země, švih ji zvedne; dřep + protrakce kořene natahují krok
+  na ~20–23 cm. Ocas v klipech je v klidu (runtime pružina).
 
 **Alternativa Vuena**
 - 19 kostí, 4 226 vertů, 7 188 trojúhelníků, 2K textury, mrkání (`Lids`).
@@ -174,12 +175,12 @@ Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy
 plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny
 tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou.
 Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod
-na chvíli potlačí. Frekvence cyklu roste s gaitem (1,35 → 1,9 → 2,8 Hz).
-Ocas je pružný řetěz v runtime (2 nebo 5 kostí podle modelu). U ginger rigu
-je klidový tvar oblouk se špičkou, která dobíhá; Vuena a procedurální kočka
-mají jemnější vlnu, protože jejich ocas už v meshi zahnutý je. Hlava kompenzuje
-náklon těla. Ginger nemá samostatný krk, uši ani čelist — `Bone.004` je hrudník
-i hlava, takže kývnutí zůstává malé.
+na chvíli potlačí. Frekvence cyklu sleduje `speed / GAIT_STRIDE` se stropem
+(chůze ~2,4 Hz, klus ~3,2, cval ~4,2, × až 1,45). Ocas je pružný řetěz v runtime
+(2 nebo 5 kostí). U ginger rigu je klidový tvar oblouk se špičkou, která dobíhá;
+Vuena a procedurální kočka mají jemnější vlnu. Hlava (a u ginger i Bone002)
+dobíhá yaw při zatáčce a kompenzuje náklon. Ginger nemá samostatný krk/uši/čelist
+— `Bone.004` je hrudník i hlava, takže kývnutí zůstává malé.
 
 ## Fyzika a smyčka
 
