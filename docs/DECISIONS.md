@@ -2,6 +2,14 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0019 — Level je venkovní okraj města
+**Datum:** 2026-12-13
+**Kontext:** Jakub chce prostředí venku, na okraji města, a realističtější než neonová ulička. Původní SPEC popisoval jeden noční trh (ulička, trh, střechy).
+**Rozhodnutí:** Jediný level je `public/levels/city-edge.json`: silnice ven z města, prázdná parcela a násep k domu. Nebe, mlha a světla jsou soumrak, v dálce záře města. Plachta, dynamické bedny, robot, checkpointy a cíl zůstávají, jen na nových místech. Uložený postup je `strays.progress.v2` (starý trh se nenačítá).
+**Důsledky:** SPEC, texty a cíle popisují cestu, parcelu a násep. Grafika zůstává nízkopolygonová a v limitu 60 fps / 150 draw callů / 300k trojúhelníků, bez ray tracingu.
+
+---
+
 ## ADR-0018 — Realističtější pohyb kočky, město zůstává stylizované
 **Datum:** 2026-12-13
 **Kontext:** Uživatel chce kočku realističtější. Mesh BlenderKit Ginger Cat už realistický je; rotace z procedurální kočky ale nechaly tlapky viset na IK ovladačích (`paw3`, `feet`) a nohy se k nim nenapojily. Ocas je v klidu rovná tyč. Samostatný krk, uši ani čelist rig nemá — hlava je `Bone.004`. Město má podle SPEC zůstat stylizovaný neon, ne fotoreal.

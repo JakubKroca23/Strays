@@ -14,7 +14,7 @@ export interface TarpOptions {
 }
 
 /**
- * Plachta přes průchod z uličky na trh. Drží statický collider, dokud ji
+ * Plachta přes cestu ven z města. Drží statický collider, dokud ji
  * kočka třikrát nerozškrábe; pak se collider odstraní a plachta spadne.
  * Tohle je první interakce ve hře — učí „E“ bez textového tutoriálu.
  */

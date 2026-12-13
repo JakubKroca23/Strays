@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 /**
  * Prach při dopadu: předalokovaný pool částic, žádné alokace za běhu
- * (kromě inicializace). Aditivní blend, takže v neonu vypadá jako jiskření.
+ * (kromě inicializace). Aditivní blend, světlý prach ze suché hlíny.
  */
 export class DustFX {
   private readonly points: THREE.Points
@@ -32,7 +32,7 @@ export class DustFX {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uColor: { value: new THREE.Color(0x9ff5e0) } },
+      uniforms: { uColor: { value: new THREE.Color(0xc8b89a) } },
       vertexShader: /* glsl */ `
         attribute float aLife;
         attribute float aSize;

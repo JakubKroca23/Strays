@@ -294,3 +294,20 @@
 
 **Další krok**
 - Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
+
+## 2026-12-13 — Session 11: venkovní okraj města
+
+**Hotovo**
+- Jediný level je `public/levels/city-edge.json` (místo nočního trhu): silnice ven z města, prázdná parcela a násep k domu. Otevřené nebe, plot, plevel, lucerny, záře města na obzoru.
+- Plachta, dynamické bedny, robot, checkpointy a cíl zůstávají, jen na nových místech. Texty cílů a dialog popisují cestu, parcelu a násep.
+- Uložený postup je `strays.progress.v2`, starý checkpoint z trhu se nenačte.
+
+**Ověřeno**
+- `npm run typecheck`, `npm run build`, `npx vitest run` (29/29).
+- Headless Chrome (SwiftShader): 64 draw callů, ~57 tisíc trojúhelníků, v konzoli jen vite HMR. Screenshot cesty a náspu.
+
+**Zjištění**
+- V shaderu nebe nejde pojmenovat proměnnou `flat` — je to rezervované slovo GLSL a nebe se pak vůbec nekreslí.
+
+**Další krok**
+- Ručně projít skoky mezi střechami na náspu (mezery jsou kolem 1,6 m).

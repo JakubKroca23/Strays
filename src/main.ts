@@ -30,13 +30,13 @@ import { Vendor } from './game/npc/vendor'
 const CAT_MODEL_URL = 'models/cat.glb'
 const CAT_MODEL_VUENA = 'models/cat_vuena.glb'
 const CAT_MODEL_PROCEDURAL = 'models/cat_procedural.glb'
-const LEVEL_URL = 'levels/night-market.json'
+const LEVEL_URL = 'levels/city-edge.json'
 
 const OBJECTIVES: Record<string, TextKey> = {
   none: 'objective.none',
-  alley: 'objective.alley',
-  market: 'objective.market',
-  stairs: 'objective.stairs',
+  road: 'objective.road',
+  lot: 'objective.lot',
+  rise: 'objective.rise',
 }
 
 function distance2D(ax: number, az: number, bx: number, bz: number): number {
@@ -72,7 +72,7 @@ async function main(): Promise<void> {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.25
+  renderer.toneMappingExposure = 1.08
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const physics = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 })
@@ -96,8 +96,8 @@ async function main(): Promise<void> {
   catRoot.rotation.order = 'YXZ'
   level.scene.add(catRoot)
 
-  // jemná lampa nad kočkou — postava musí být čitelná i v tmavé uličce
-  const heroLight = new THREE.PointLight(0xffe6c8, 1.15, 3.4, 2)
+  // jemná výplň, ať je kočka čitelná v soumraku a nepřepálí se o nebe
+  const heroLight = new THREE.PointLight(0xfff1dc, 0.55, 4.2, 2)
   heroLight.position.set(0, 0.8, 0.3)
   catRoot.add(heroLight)
 
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
     level.checkpoints.find((c) => c.id === progress.checkpoint) ?? null
   let objectiveKey = checkpoint?.id ?? 'none'
 
-  /** Dokud visí plachta před námi, cíl je jasný: proškrábat se z uličky. */
+  /** Dokud visí plachta přes cestu, cíl je rozškrábat ji. */
   function updateObjective(): void {
     const tarpActive = tarp !== null && tarp.item.enabled
     const pastTarp = checkpoint !== null && tarp !== null && checkpoint.z < tarp.item.z
@@ -468,6 +468,17 @@ async function main(): Promise<void> {
     hud.setHudVisible(true)
     playing = true
     document.body.classList.add('playing')
+  }
+  const posParam = params.get('pos')
+  if (posParam) {
+    const [xs, zs, ys] = posParam.split(',')
+    const x = Number.parseFloat(xs ?? '')
+    const z = Number.parseFloat(zs ?? '')
+    const y = ys === undefined ? 0.6 : Number.parseFloat(ys)
+    if (Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(y)) {
+      cat.teleport(x, y, z)
+      rig.reset(x, y, z, cat.yaw)
+    }
   }
   if (params.has('cam')) rig.yaw = Number.parseFloat(params.get('cam') ?? '0') || 0
   if (params.has('pitch')) {

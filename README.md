@@ -1,6 +1,6 @@
 # Strays
 
-Webová 3D hra o zatoulané kočce. Stylizovaný neon, třetí osoba, jeden ucelený level.
+Webová 3D hra o zatoulané kočce. Venkovní okraj města za soumraku, třetí osoba, jeden ucelený level.
 
 **Hrát:** https://jakubkroca23.github.io/Strays/
 **Stav:** hratelná verze (M6 — polish, QA a deploy)

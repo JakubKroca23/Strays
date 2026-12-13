@@ -34,20 +34,20 @@ export const cs = {
   'win.title': 'Domov',
   'win.time': 'Cesta domů trvala {time}',
 
-  'objective.none': 'Proškrábej se z uličky',
-  'objective.alley': 'Přejdi trh a najdi schody na střechu',
-  'objective.market': 'Vylez po schodech nahoru',
-  'objective.stairs': 'Skoč na poslední střechu',
+  'objective.none': 'Rozškrábej plachtu přes cestu',
+  'objective.road': 'Přejdi parcelu k náspu',
+  'objective.lot': 'Odstrč bedny a vyjdi na násep',
+  'objective.rise': 'Přeskoč mezery k domu',
 
   'prompt.tarp': 'E — rozškrábat plachtu',
   'prompt.tarp.touch': 'rozškrábat plachtu',
   'prompt.vendor': 'E — promluvit',
   'prompt.vendor.touch': 'promluvit',
 
-  'dialog.vendor.0': 'Mňau? Tak ty jsi ta kočka z uličky.',
-  'dialog.vendor.1': 'Tvůj člověk šel nahoru. Za stánkem jsou schody, pak po střechách na východ.',
-  'dialog.vendor.2': 'Mezery mezi střechami přeskoč. A když budeš mít strach, mňoukni — já tě uslyším.',
-  'dialog.vendor.hear': 'Slyším tě! Nahoru, po schodech za stánkem.',
+  'dialog.vendor.0': 'Mňau? Tak ty jsi ta kočka z cesty.',
+  'dialog.vendor.1': 'Tvůj člověk šel dál, k domu se světlem. Nejdřív odstrč bedny na parcele.',
+  'dialog.vendor.2': 'Pak po schodech na násep a přes mezery mezi střechami. Když se ztratíš, mňoukni.',
+  'dialog.vendor.hear': 'Slyším tě. K domu na náspu, po cestě dál.',
 
   'touch.jump': 'Skok',
   'touch.sprint': 'Běh',

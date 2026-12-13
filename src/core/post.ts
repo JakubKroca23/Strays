@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import type { Quality } from './quality'
 
 /**
- * Post-processing pro `high` tier: bloom na neon, SMAA a výstup s tone mappingem.
+ * Post-processing pro `high` tier: jemný bloom na lucerny a okna, SMAA a výstup s tone mappingem.
  * Na `low` se nekomponuje vůbec — přímý render je nejrychlejší cesta.
  * `OutputPass` musí být poslední; tone mapping dělá on, ne materiály
  * (Three aplikuje tone mapping jen při kreslení přímo do plátna).
@@ -33,9 +33,9 @@ export class PostFX {
     composer.addPass(
       new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.65,
-        0.5,
-        0.75,
+        0.32,
+        0.4,
+        0.86,
       ),
     )
     composer.addPass(new SMAAPass())

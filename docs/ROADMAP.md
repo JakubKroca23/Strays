@@ -32,10 +32,10 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 - **Hotovo, když:** pohyb vypadá jako z traileru.
 
 ## M4 — Level a atmosféra
-- [x] modulární kit (ulička, stánek, střecha) — presety v `src/game/level.ts`
-- [x] deklarativní level `night-market.json`
-- [x] neon, mlha, stíny
-- [~] mokrá dlažba s odlesky — materiál `wetStone` je, louže chybí
+- [x] modulární kit (cesta, parcela, násep, plot, plevel) — presety v `src/game/level.ts`
+- [x] deklarativní level `city-edge.json` (venkovní okraj města)
+- [x] soumrak, otevřené nebe, mlha, záře města, stíny
+- [x] louže na asfaltu a hlíně (`puddle`)
 - [ ] post-processing (bloom, SAO, SMAA)
 - **Hotovo, když:** level má atmosféru a drží 60 fps.
 
