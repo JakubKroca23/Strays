@@ -48,9 +48,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  background: radial-gradient(60% 60% at 50% 45%, rgba(8, 7, 15, 0.35), rgba(8, 7, 15, 0.92));
+  justify-content: flex-start;
+  padding: clamp(1.25rem, 4vh, 2.4rem) 1.25rem calc(1.5rem + 2vh);
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 7, 15, 0.82) 0%,
+    rgba(8, 7, 15, 0.35) 16%,
+    rgba(8, 7, 15, 0) 34%,
+    rgba(8, 7, 15, 0) 68%,
+    rgba(8, 7, 15, 0.62) 100%
+  );
   pointer-events: auto;
   transition: opacity 0.6s ease;
 }
@@ -75,15 +82,8 @@ body {
     0 0 64px rgba(71, 242, 208, 0.35);
 }
 
-#title-screen .sub {
-  margin: 0 0 1.6rem;
-  color: var(--dim);
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-}
-
 #play {
+  margin-top: auto;
   pointer-events: auto;
   appearance: none;
   border: 1px solid rgba(71, 242, 208, 0.5);
@@ -106,13 +106,6 @@ body {
   background: rgba(71, 242, 208, 0.16);
   box-shadow: 0 0 32px rgba(71, 242, 208, 0.25);
   outline: none;
-}
-
-.hint {
-  margin-top: 2rem;
-  color: var(--dim);
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
 }
 
 #hud {

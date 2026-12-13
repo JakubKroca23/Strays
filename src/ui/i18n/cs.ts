@@ -8,9 +8,6 @@ export const cs = {
   'common.play': 'Hrát',
   'common.playAgain': 'Hrát znovu',
 
-  'title.sub': 'noční město, jedna kočka',
-  'title.hint': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
-
   'hint.keyboard': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
   'hint.touch': 'joystick vlevo · kamerou táhni vpravo · Skok / Běh / Použít / Mňau',
 

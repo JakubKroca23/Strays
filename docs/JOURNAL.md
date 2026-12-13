@@ -242,3 +242,12 @@
 **Ověřeno**
 - Výchozí kočka se načte, 10 klipů, 32 kostí, 0 chyb; skok funguje; draw calls 43–49, ~52,7k tris.
 - `?cat=vuena` i `?cat=procedural` se načtou bez chyb.
+
+## 2026-12-13 — Session 7: titulka
+
+**Hotovo**
+- Titulka ukazuje jen logo Strays nahoře a tlačítko Hrát. Podtitul a nápověda ovládání jsou pryč.
+- Dokud visí titulka, držák modelu má yaw +π a kamera stojí 1,4 m před čumákem. Po Hrát se vrací gameplay směr (−Z) i herní rig. Pauza, nastavení a HUD beze změny.
+
+**Ověřeno**
+- Headless Chrome bez `autoplay`: logo nahoře, Hrát dole, kočka čelem do kamery. S `?autoplay=1` je držák zase na π/2 a kamera v herní vzdálenosti za zády.
