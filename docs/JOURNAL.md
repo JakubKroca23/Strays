@@ -242,3 +242,14 @@
 **Ověřeno**
 - Výchozí kočka se načte, 10 klipů, 32 kostí, 0 chyb; skok funguje; draw calls 43–49, ~52,7k tris.
 - `?cat=vuena` i `?cat=procedural` se načtou bez chyb.
+
+## 2026-12-13 — Session 7: dotykové ovládání
+
+**Hotovo**
+- Palcové zóny: klidový kroužek a plovoucí páčka vlevo dole, kamera tahem po zbytku obrazovky, vějíř ikon vpravo dole (šipka skok, rámeček použít, blesk běh jako přepínač, vlny mňau).
+- Popisky tlačítek jen jako `aria-label`. Pauza zůstává nahoře, ať neleží na skoku. Nápověda interakce na dotyku neříká „E“.
+- Rozhodnutí v ADR-0015.
+
+**Ověřeno**
+- `npm run typecheck`, `npm run build`, `npx vitest run` (34 testů, včetně `stickAxes`).
+- Headless Chrome, `?touch=1&autoplay=1`, viewport 390×844 a 430×932. Klepnutí na Hrát přes dotykovou vrstvu pořád dojde (vrstva je skrytá, dokud hra neběží).
