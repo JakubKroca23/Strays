@@ -7,9 +7,11 @@ Pravidlo: každý asset má autora, licenci a místo použití. Nic z origináln
 | Asset | Soubor | Autor | Licence | Použití |
 |---|---|---|---|---|
 | Kočka (výchozí) | `art/vendor/blenderkit/ginger_cat.glb` → `public/models/cat.glb` | Paweł Wałasiewicz (BlenderKit); klipy vlastní (`tools/ginger_ik.mjs`) | **BlenderKit Royalty Free** (mesh) / vlastní (pohyb) | hráč (32 kostí, 10 IK klipů, 12 815 vertů / 24 736 tris, 1K textury; bez hair particles, subsurf 1) |
+| NPC srsti (black/grey/white/calico/tabby) | runtime CanvasTexture z `cat_color` v `src/game/npc/coat.ts` | vlastní remap (zachovaná luminance ginger albeda) | vlastní | `StrayCat` v `city-edge` — klony `cat.glb`, bez nového meshe |
 | Kočka (Vuena) | `art/vendor/vuena/animal_cat.glb` → `public/models/cat_vuena.glb` | Vuena / Popyca Studio | **CC0 1.0** | alternativa `?cat=vuena` (19 kostí, 10 klipů, 4 226 vertů, 7 188 tris, mrkání) |
 | Kočka (procedurální) | `art/blender/cat.blend` → `public/models/cat_procedural.glb` | vlastní, `tools/blender/build_cat.py` | vlastní | alternativa `?cat=procedural` (27 kostí, 10 klipů, tabby vertex colors) |
 | Robot u cesty | procedurální v `src/game/npc/vendor.ts` | vlastní | vlastní | NPC na parcele |
+| Toulavé kočky | klony `public/models/cat.glb` + coat remap | viz kočka výše + vlastní srst | BlenderKit RF + vlastní | `public/levels/city-edge.json` → `cats[]` |
 | Plachta | procedurální v `src/game/interact/tarp.ts` | vlastní | vlastní | závora přes cestu |
 | Okraj města | procedurální v `src/game/level.ts` + `public/levels/city-edge.json` | vlastní | vlastní | level: silnice, parcely, plevel, plot, nebe, záře města |
 

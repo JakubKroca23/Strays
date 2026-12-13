@@ -26,6 +26,8 @@ import { PostFX } from './core/post'
 import { InteractSystem } from './game/interact/system'
 import { TarpGate } from './game/interact/tarp'
 import { Vendor } from './game/npc/vendor'
+import { CoatTextureCache } from './game/npc/coat'
+import { StrayCat } from './game/npc/stray-cat'
 
 const CAT_MODEL_URL = 'models/cat.glb'
 const CAT_MODEL_VUENA = 'models/cat_vuena.glb'
@@ -202,8 +204,10 @@ async function main(): Promise<void> {
     void audio.start()
   }
 
-  // --- načtení kočky ---
+  // --- načtení kočky (+ klony pro NPC srsti) ---
   const loader = new GLTFLoader()
+  const strayCats: StrayCat[] = []
+  const coatCache = new CoatTextureCache()
   try {
     const gltf = await loader.loadAsync(catModelUrl)
     const model = gltf.scene
@@ -221,6 +225,15 @@ async function main(): Promise<void> {
     catRoot.add(holder)
     catHolder = holder
     animator = new CatAnimator(model, gltf.animations)
+
+    // NPC kočky jen u výchozího ginger modelu — stejný mesh, jiné albedo.
+    if (!proceduralCat && !vuenaCat) {
+      for (const def of data.cats ?? []) {
+        const stray = StrayCat.create(def, model, gltf.animations, coatCache, catScale, catYaw)
+        level.scene.add(stray.root)
+        strayCats.push(stray)
+      }
+    }
   } catch (error) {
     if (!import.meta.env.DEV) throw error
     catRoot.add(createDebugCat())
@@ -396,6 +409,7 @@ async function main(): Promise<void> {
       }
       tarp?.update(dt)
       for (const vendor of vendors) vendor.update(dt, scratchPos.x, scratchPos.z)
+      for (const stray of strayCats) stray.update(dt)
 
       const steps = animator?.pollFootsteps() ?? 0
       // max 1 krok za frame — stack z lag frameů zněl jako smyčka
@@ -528,6 +542,7 @@ async function main(): Promise<void> {
         interact,
         tarp,
         vendors,
+        strayCats,
         post,
         menu,
         settings,
