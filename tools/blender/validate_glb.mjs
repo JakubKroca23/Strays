@@ -30,7 +30,7 @@ const CLIPS = [
   "jump_air", "jump_land", "meow", "sit", "scratch",
 ];
 
-const EXPECTED = { idle: 2.0, walk: 1.0, trot: 0.7, run: 0.5, sit: 1.5, scratch: 1.0, meow: 0.8 };
+const EXPECTED = { idle: 2.0, walk: 0.9, trot: 0.62, run: 0.44, sit: 1.6, scratch: 1.0, meow: 0.8 };
 
 const path = process.argv[2] ?? "public/models/cat.glb";
 const buf = readFileSync(path);

@@ -1,47 +1,60 @@
 import * as THREE from 'three'
+import { gaitRate, gaitWeights, type GaitWeights } from './gait'
 
-type Locomotion = 'idle' | 'walk' | 'trot' | 'run' | 'air'
+export type Locomotion = 'idle' | 'walk' | 'trot' | 'run' | 'air'
 
-const LOCOMOTION_CLIP: Record<Locomotion, string> = {
-  idle: 'idle',
-  walk: 'walk',
-  trot: 'trot',
-  run: 'run',
-  air: 'jump_air',
+const GAITS = ['idle', 'walk', 'trot', 'run'] as const
+const PHASED = ['walk', 'trot', 'run'] as const
+
+interface Overlay {
+  action: THREE.AnimationAction
+  time: number
+  duration: number
+  fadeIn: number
+  fadeOut: number
+  strength: number
 }
 
-/** Referenční rychlosti, na kterých jsou klipy nastříhané (m/s). */
-const CLIP_SPEED: Record<Locomotion, number> = {
-  idle: 1,
-  walk: 1.2,
-  trot: 2.8,
-  run: 5.5,
-  air: 1,
+function smooth01(x: number): number {
+  const u = Math.min(1, Math.max(0, x))
+  return u * u * (3 - 2 * u)
 }
 
 /**
- * Blend strom pro kočku. Přepíná klipy podle rychlosti, řeší jednorázové
- * animace (dopad) a sladění tempa kroku s rychlostí.
+ * Animátor kočky: čtyři pochody běží současně a jejich váhy se plynule
+ * mění podle rychlosti. Fáze je společná, takže se nohy mezi klipy
+ * nerozejdou. Jednorázové akce (mňau, škrábnutí, skok) jdou přes overlay,
+ * který na chvíli potlačí pochod a pak se vypne.
  */
 export class CatAnimator {
   private readonly mixer: THREE.AnimationMixer
   private readonly actions = new Map<string, THREE.AnimationAction>()
-  private current: string | null = null
-  private oneShot: string | null = null
-  private oneShotTime = 0
+  private readonly weights: GaitWeights = { idle: 1, walk: 0, trot: 0, run: 0 }
+  private cycle = 0
+  private airWeight = 0
+  private wasAir = false
+  private overlay: Overlay | null = null
   private stepAccum = 0
   private pendingSteps = 0
 
   constructor(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root)
-    for (const clip of clips) {
-      const action = this.mixer.clipAction(clip)
-      this.actions.set(clip.name, action)
+    for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip))
+
+    for (const name of GAITS) {
+      const action = this.actions.get(name)
+      if (!action) continue
+      action.setLoop(THREE.LoopRepeat, Infinity)
+      action.setEffectiveWeight(name === 'idle' ? 1 : 0)
+      action.setEffectiveTimeScale(name === 'idle' ? 1 : 0)
+      action.play()
     }
-    const idle = this.actions.get('idle') ?? this.actions.values().next().value
-    if (idle) {
-      idle.play()
-      this.current = 'idle'
+    const air = this.actions.get('jump_air')
+    if (air) {
+      air.setLoop(THREE.LoopOnce, 1)
+      air.clampWhenFinished = true
+      air.setEffectiveWeight(0)
+      air.play()
     }
   }
 
@@ -49,85 +62,134 @@ export class CatAnimator {
     return this.actions.size > 0
   }
 
-  update(dt: number, motion: Locomotion, speed: number): void {
+  update(dt: number, motion: Locomotion, speed: number, yawRate = 0): void {
     this.mixer.update(dt)
 
-    if (this.oneShot) {
-      this.oneShotTime -= dt
-      if (this.oneShotTime <= 0) {
-        this.oneShot = null
-        this.play(LOCOMOTION_CLIP[motion], 0.12)
+    const airborne = motion === 'air'
+    if (airborne && !this.wasAir) {
+      const air = this.actions.get('jump_air')
+      if (air) {
+        air.reset()
+        air.play()
       }
-      return
+    }
+    this.wasAir = airborne
+
+    const overlayWeight = this.updateOverlay(dt)
+
+    // plynulé váhy pochodů
+    gaitWeights(speed, this.weights)
+
+    // otočka na místě: jemné našlapování místo mrtvé pózy
+    const turning =
+      Math.min(0.5, Math.max(0, (Math.abs(yawRate) - 2) / 10)) * (1 - smooth01((speed - 0.3) / 0.9))
+    const walkAdd = Math.min(this.weights.idle, turning * 0.8)
+    this.weights.idle -= walkAdd
+    this.weights.walk += walkAdd
+
+    const base = 1 - overlayWeight
+    const groundFactor = airborne ? 0 : base
+    for (const name of GAITS) {
+      const action = this.actions.get(name)
+      if (!action) continue
+      action.setEffectiveWeight(this.weights[name] * groundFactor)
     }
 
-    this.play(LOCOMOTION_CLIP[motion], 0.18)
+    const air = this.actions.get('jump_air')
+    if (air) {
+      const target = airborne ? 1 : 0
+      this.airWeight += (target - this.airWeight) * Math.min(1, dt * 14)
+      if (!airborne && this.airWeight < 0.01) this.airWeight = 0
+      air.setEffectiveWeight(this.airWeight * base)
+    }
 
-    const action = this.current ? this.actions.get(this.current) : undefined
-    if (!action) return
-    const ref = CLIP_SPEED[motion]
-    const rate = motion === 'idle' || motion === 'air' ? 1 : THREE.MathUtils.clamp(speed / ref, 0.55, 1.9)
-    action.setEffectiveTimeScale(rate)
+    // jedna fáze pro všechny tři krokové klipy
+    let rate = gaitRate(this.weights)
+    if (rate < 0.75 && walkAdd > 0.01) rate = 0.75
+    this.cycle = (this.cycle + rate * dt) % 1
+    for (const name of PHASED) {
+      const action = this.actions.get(name)
+      if (!action) continue
+      action.setEffectiveTimeScale(0)
+      action.time = this.cycle * action.getClip().duration
+    }
 
-    this.trackFootsteps(dt, motion, speed)
+    this.trackFootsteps(dt, speed)
   }
 
-  /** Počet kroků, které proběhly od posledního volání (0–3). */
+  /** Počet kroků od posledního volání (0–3). */
   pollFootsteps(): number {
     const n = this.pendingSteps
     this.pendingSteps = 0
     return n
   }
 
-  /**
-   * Kroky se nepočítají z fáze klipu, ale z ušlé vzdálenosti — díky tomu
-   * sedí tempo zvuku i při jiné timeScale a nezávisí na tom, jak je klip dlouhý.
-   */
-  private trackFootsteps(dt: number, motion: Locomotion, speed: number): void {
-    if (motion === 'idle' || motion === 'air' || speed < 0.2) {
+  /** Jednorázová akce přes overlay (mňau, škrábání, skok). */
+  playOnce(name: string, duration = 0): void {
+    const action = this.actions.get(name)
+    if (!action) return
+    if (this.overlay) {
+      this.overlay.action.stop()
+      this.overlay = null
+    }
+    const clipDuration = action.getClip().duration
+    const target = duration > 0 ? duration : clipDuration
+    action.reset()
+    action.setLoop(THREE.LoopOnce, 1)
+    action.clampWhenFinished = true
+    action.setEffectiveTimeScale(clipDuration / target)
+    action.setEffectiveWeight(0)
+    action.play()
+    this.overlay = {
+      action,
+      time: 0,
+      duration: target,
+      fadeIn: Math.min(0.08, target * 0.25),
+      fadeOut: Math.min(0.12, target * 0.35),
+      strength: 1,
+    }
+  }
+
+  /** Skok právě začal — krátká příprava, než se kočka odlepí. */
+  jumpStarted(): void {
+    if (this.overlay?.action.getClip().name === 'jump_start') return
+    this.playOnce('jump_start', 0.16)
+  }
+
+  /** Dopad — měkké sbalení podle síly. */
+  jumpLanded(impact: number): void {
+    const strength = 0.65 + 0.35 * Math.min(1, Math.max(0, impact))
+    this.playOnce('jump_land', 0.26)
+    if (this.overlay) this.overlay.strength = strength
+  }
+
+  private updateOverlay(dt: number): number {
+    const overlay = this.overlay
+    if (!overlay) return 0
+    overlay.time += dt
+    const u = Math.min(1, overlay.time / overlay.duration)
+    const fadeIn = overlay.fadeIn > 0 ? smooth01(u / overlay.fadeIn) : 1
+    const fadeOut = overlay.fadeOut > 0 ? smooth01((1 - u) / overlay.fadeOut) : 1
+    const weight = fadeIn * fadeOut * overlay.strength
+    overlay.action.setEffectiveWeight(weight)
+    if (u >= 1) {
+      overlay.action.stop()
+      this.overlay = null
+      return 0
+    }
+    return weight
+  }
+
+  private trackFootsteps(dt: number, speed: number): void {
+    if (speed < 0.2) {
       this.stepAccum = 0
       return
     }
-    const stride = motion === 'walk' ? 0.42 : motion === 'trot' ? 0.64 : 1.05
+    const stride = 0.4 + this.weights.trot * 0.25 + this.weights.run * 0.65
     this.stepAccum += speed * dt
     while (this.stepAccum >= stride) {
       this.stepAccum -= stride
       this.pendingSteps = Math.min(3, this.pendingSteps + 1)
     }
-  }
-
-  /** Jednorázová animace (dopad, mňau, škrábání). */
-  playOnce(name: string, duration: number): void {
-    const action = this.actions.get(name)
-    if (!action) return
-    this.oneShot = name
-    this.oneShotTime = duration
-    const prev = this.current ? this.actions.get(this.current) : undefined
-    if (prev && prev !== action) prev.fadeOut(0.1)
-    action.reset()
-    action.setEffectiveWeight(1)
-    action.setEffectiveTimeScale(1)
-    action.setLoop(THREE.LoopOnce, 1)
-    action.clampWhenFinished = true
-    action.fadeIn(0.1).play()
-    this.current = name
-  }
-
-  private play(next: string, fade: number): void {
-    if (this.current === next) return
-    const nextAction = this.actions.get(next)
-    if (!nextAction) return
-    const prevAction = this.current ? this.actions.get(this.current) : undefined
-
-    nextAction
-      .reset()
-      .setLoop(THREE.LoopRepeat, Infinity)
-      .setEffectiveTimeScale(1)
-      .setEffectiveWeight(1)
-      .fadeIn(fade)
-      .play()
-    if (prevAction) prevAction.fadeOut(fade)
-    this.current = next
-    this.stepAccum = 0
   }
 }

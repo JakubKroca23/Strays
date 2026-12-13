@@ -597,12 +597,14 @@ class Poser:
         self.loc[name] = mathutils.Vector((0.0, 0.0, 0.0))
         return M
 
-    def solve_leg(self, mats, upper, ankle, pole=(0.0, 1.0, 0.0)):
+    def solve_leg(self, mats, upper, ankle):
         """2-kostní IK: upper+lower na zadaný kotník, tlapka zůstane vodorovná."""
         side = upper[1]
         front = upper[0] == 'F'
         lower = "F%s_lower" % side if front else "H%s_lower" % side
         foot = "F%s_foot" % side if front else "H%s_foot" % side
+        # přední loket se láme dozadu (+Y), zadní koleno dopředu (−Y)
+        p = mathutils.Vector((0.0, 1.0, 0.0) if front else (0.0, -1.0, 0.0))
         parent = self.parent[upper]
         pre_u = mats[parent] @ (self.rest[parent].inverted() @ self.rest[upper])
         H = pre_u.translation.copy()
@@ -618,7 +620,6 @@ class Poser:
         vdir = v.normalized()
         cos_a = (L1 * L1 + d_cl * d_cl - L2 * L2) / (2.0 * L1 * d_cl)
         a = math.acos(min(max(cos_a, -1.0), 1.0))
-        p = mathutils.Vector(pole)
         axis = vdir.cross(p)
         if axis.length < 1e-5:
             axis = mathutils.Vector((1.0, 0.0, 0.0))

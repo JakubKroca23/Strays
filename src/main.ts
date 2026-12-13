@@ -89,8 +89,8 @@ async function main(): Promise<void> {
   level.scene.add(catRoot)
 
   // jemná lampa nad kočkou — postava musí být čitelná i v tmavé uličce
-  const heroLight = new THREE.PointLight(0xffd9b0, 2.4, 3.6, 2)
-  heroLight.position.set(0, 0.85, 0.25)
+  const heroLight = new THREE.PointLight(0xffe6c8, 1.15, 3.4, 2)
+  heroLight.position.set(0, 0.8, 0.3)
   catRoot.add(heroLight)
 
   const input = new Input()
@@ -300,6 +300,7 @@ async function main(): Promise<void> {
   const debug = params.has('debug') ? new DebugOverlay() : null
 
   let fps = 60
+  let lastJumpCount = 0
 
   const loop = new Loop(
     () => {
@@ -313,6 +314,11 @@ async function main(): Promise<void> {
       if (!playing) return
       cat.fixedUpdate(dt, input, rig.yaw, input.walk)
       physics.step()
+
+      if (cat.jumpCount !== lastJumpCount) {
+        lastJumpCount = cat.jumpCount
+        animator?.jumpStarted()
+      }
 
       interact.update(cat.x, cat.y, cat.z)
       if (input.consumeInteract()) interact.tryInteract()
@@ -329,6 +335,7 @@ async function main(): Promise<void> {
         audio.land(impact)
         dust.burst(cat.x, cat.y - CAT.height / 2, cat.z, impact, 0.55 + impact * 0.9)
         squash = Math.max(squash, impact)
+        animator?.jumpLanded(impact)
       }
 
       if (cat.y < -2) respawn()
@@ -348,7 +355,7 @@ async function main(): Promise<void> {
 
       level.updateSun(scratchPos.x, scratchPos.z)
       rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed, yaw)
-      animator?.update(dt, cat.motion, cat.speed)
+      animator?.update(dt, cat.motion, cat.speed, cat.yawRate)
 
       hud.tick(dt)
       hud.setPrompt(playing && !finished ? interact.prompt : null)
@@ -464,6 +471,7 @@ async function main(): Promise<void> {
         post,
         menu,
         settings,
+        animator,
       },
     })
   }

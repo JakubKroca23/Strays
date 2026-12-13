@@ -9,7 +9,7 @@ režim:
     bones   jen kontrola umístění kostí (rentgen + kostěné tyče)
     poses   jen pózy klipů
 
-Výstup: /home/jakub/github/Strays/playshots/*.png
+Výstup: <repo>/playshots/*.png
         + kontaktní listy contact_*.png
 """
 
@@ -21,7 +21,9 @@ import bpy
 import mathutils
 import numpy as np
 
-OUT_DIR = "/home/jakub/github/Strays/playshots"
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT_DIR = os.path.join(ROOT, "playshots")
 RES_X, RES_Y = 720, 520
 
 # (jméno, klip, frame)

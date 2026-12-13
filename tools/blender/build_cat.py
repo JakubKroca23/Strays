@@ -22,11 +22,12 @@ import bpy
 import mathutils
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.append(HERE)
 
 import rig_cat as R  # noqa: E402
 
-OUT_BLEND = "/home/jakub/github/Strays/art/blender/cat.blend"
+OUT_BLEND = os.path.join(ROOT, "art", "blender", "cat.blend")
 TAU = math.pi * 2.0
 
 
@@ -105,14 +106,21 @@ def all_ik(dy: float = 0.0, dz: float = 0.0) -> dict:
 def clip_idle(t):
     p, ik = {}, all_ik()
     breath = math.sin(TAU * t)
-    p["loc:hips"] = (0.0, 0.0, 0.0015 * breath)
-    add(p, "spine_01", rx=0.6 * breath)
-    add(p, "chest", rx=0.8 * breath)
-    add(p, "neck", rx=-0.7 * breath, rz=1.2 * math.sin(TAU * t + 0.8))
-    add(p, "head", rx=0.5 * breath, rz=2.5 * math.sin(TAU * t * 0.5))
-    add(p, "ear_L", rx=3.0 * math.sin(TAU * t * 2.0 + 1.0))
-    add(p, "ear_R", rx=3.0 * math.sin(TAU * t * 2.0 + 2.4))
-    R.tail_wave(p, t, amp_yaw=5.0, amp_pitch=3.0, cycles=0.5, lag=0.15)
+    sway = math.sin(TAU * t + 0.7)
+    p["loc:hips"] = (0.0, 0.0, 0.0018 * breath)
+    add(p, "hips", rz=0.9 * sway)
+    add(p, "spine_01", rx=0.7 * breath, rz=-0.6 * sway)
+    add(p, "spine_02", rx=0.9 * breath, rz=-0.5 * sway)
+    add(p, "chest", rx=0.6 * breath, rz=0.9 * sway)
+    add(p, "neck", rx=-0.8 * breath, rz=2.0 * math.sin(TAU * t + 1.2))
+    add(p, "head", rx=0.6 * breath, rz=3.5 * math.sin(TAU * t + 0.5))
+    add(p, "ear_L", rx=2.5 * math.sin(TAU * t * 2.0 + 1.0))
+    add(p, "ear_R", rx=2.5 * math.sin(TAU * t * 2.0 + 2.4))
+    flick = R.pulse(t, 0.33, 0.028)
+    add(p, "ear_L", rx=-12.0 * flick, rz=5.0 * flick)
+    flick_r = R.pulse(t, 0.71, 0.03)
+    add(p, "ear_R", rx=-11.0 * flick_r, rz=-4.0 * flick_r)
+    R.tail_wave(p, t, amp_yaw=5.0, amp_pitch=3.0, cycles=1.0, lag=0.18)
     return p, ik
 
 
@@ -120,163 +128,188 @@ def clip_walk(t):
     p, ik = {}, {}
     duty = 0.62
     phases = {"HL": 0.0, "FL": 0.25, "HR": 0.5, "FR": 0.75}
-    p["loc:hips"] = (0.0, 0.0, -0.003 + 0.003 * math.sin(TAU * 2 * t))
+    p["loc:hips"] = (0.0, 0.0, -0.002 + 0.0025 * math.sin(TAU * 2 * t))
     for leg, ph in phases.items():
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.046 if front else 0.042
+        amp = 0.072 if front else 0.060
         ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.020)
-    add(p, "hips", rx=1.2 * math.sin(TAU * 2 * t))
-    add(p, "spine_01", rx=-1.0 * math.sin(TAU * 2 * t + 0.5), rz=-1.4 * math.sin(TAU * t))
-    add(p, "spine_02", rz=-1.2 * math.sin(TAU * t))
-    add(p, "chest", rz=1.8 * math.sin(TAU * t + 0.6))
-    add(p, "neck", rx=1.0 * math.sin(TAU * 2 * t + 0.9))
-    add(p, "head", rx=-1.2 * math.sin(TAU * 2 * t + 1.2), rz=2.5 * math.sin(TAU * t + 0.4))
-    R.tail_wave(p, t, amp_yaw=8.0, amp_pitch=4.0, cycles=1.0, lag=0.13)
+    add(p, "hips", rx=1.4 * math.sin(TAU * 2 * t), rz=-2.2 * math.sin(TAU * t))
+    add(p, "spine_01", rx=-1.2 * math.sin(TAU * 2 * t + 0.5), rz=-1.6 * math.sin(TAU * t))
+    add(p, "spine_02", rx=-0.8 * math.sin(TAU * 2 * t + 0.8), rz=-1.2 * math.sin(TAU * t))
+    add(p, "chest", rz=3.0 * math.sin(TAU * t + 0.55))
+    add(p, "neck", rx=1.4 * math.sin(TAU * 2 * t + 0.9), rz=-0.8 * math.sin(TAU * t + 0.2))
+    add(p, "head", rx=-1.8 * math.sin(TAU * 2 * t + 1.2), rz=-1.2 * math.sin(TAU * t + 0.3))
+    R.tail_wave(p, t, amp_yaw=10.0, amp_pitch=4.0, cycles=1.0, lag=0.14)
     return p, ik
 
 
 def clip_trot(t):
     p, ik = {}, {}
-    duty = 0.50
+    duty = 0.45
     phases = {"FL": 0.0, "HR": 0.0, "FR": 0.5, "HL": 0.5}
-    p["loc:hips"] = (0.0, 0.0, -0.006 + 0.006 * math.sin(TAU * 2 * t))
+    p["loc:hips"] = (0.0, 0.0, -0.004 + 0.007 * math.cos(TAU * 2 * (t - 0.475)))
     for leg, ph in phases.items():
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.056 if front else 0.050
-        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.030)
-    add(p, "hips", rx=2.0 * math.sin(TAU * 2 * t + 0.2))
-    add(p, "spine_01", rx=-1.6 * math.sin(TAU * 2 * t + 0.5))
-    add(p, "spine_02", rx=1.4 * math.sin(TAU * 2 * t + 0.8))
+        amp = 0.086 if front else 0.076
+        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.033)
+    add(p, "hips", rx=2.4 * math.sin(TAU * 2 * t + 0.2), rz=-1.2 * math.sin(TAU * t))
+    add(p, "spine_01", rx=-1.8 * math.sin(TAU * 2 * t + 0.5), rz=-1.0 * math.sin(TAU * t))
+    add(p, "spine_02", rx=1.2 * math.sin(TAU * 2 * t + 0.8))
     add(p, "chest", rx=-1.0 * math.sin(TAU * 2 * t + 1.0))
-    add(p, "neck", rx=1.0 * math.sin(TAU * 2 * t + 1.2))
-    add(p, "head", rx=-2.0 * math.sin(TAU * 2 * t + 1.4))
-    R.tail_wave(p, t, amp_yaw=7.0, amp_pitch=6.0, cycles=1.0, lag=0.14)
+    add(p, "neck", rx=1.6 * math.sin(TAU * 2 * t + 1.2))
+    add(p, "head", rx=-2.4 * math.sin(TAU * 2 * t + 1.4), rz=1.2 * math.sin(TAU * t + 0.4))
+    R.tail_wave(p, t, amp_yaw=8.0, amp_pitch=7.0, cycles=1.0, lag=0.15)
     return p, ik
 
 
 def clip_run(t):
     p, ik = {}, {}
-    duty = 0.36
-    phases = {"HL": 0.00, "HR": 0.12, "FL": 0.45, "FR": 0.57}
-    p["loc:hips"] = (0.0, 0.0, -0.012 + 0.008 * math.sin(TAU * 1 * t - 0.6))
+    duty = 0.34
+    phases = {"HL": 0.00, "HR": 0.10, "FL": 0.42, "FR": 0.52}
+    p["loc:hips"] = (0.0, 0.0, -0.010 + 0.013 * math.cos(TAU * 2 * (t - 0.06)))
     for leg, ph in phases.items():
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.075 if front else 0.068
-        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.045)
-    # flexe hřbetu
-    add(p, "hips", rx=4.0 * math.sin(TAU * t))
-    add(p, "spine_01", rx=-5.0 * math.sin(TAU * t + 0.12))
-    add(p, "spine_02", rx=-3.5 * math.sin(TAU * t + 0.24))
-    add(p, "chest", rx=3.5 * math.sin(TAU * t + 0.36))
-    add(p, "neck", rx=-3.0 * math.sin(TAU * t + 0.48))
-    add(p, "head", rx=2.0 * math.sin(TAU * t + 0.6))
-    R.tail_wave(p, t, amp_yaw=5.0, amp_pitch=10.0, cycles=1.0, lag=0.16)
-    add(p, "tail_01", rx=-10.0)
+        amp = 0.108 if front else 0.096
+        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.055)
+    # flexe a extenze hřbetu — dva doubky na cyklus
+    add(p, "hips", rx=5.0 * math.sin(TAU * t), rz=-3.0 * math.sin(TAU * t + 0.3))
+    add(p, "spine_01", rx=-7.0 * math.sin(TAU * t + 0.10), rz=-2.0 * math.sin(TAU * t + 0.3))
+    add(p, "spine_02", rx=-4.5 * math.sin(TAU * t + 0.22))
+    add(p, "chest", rx=4.5 * math.sin(TAU * t + 0.34))
+    add(p, "neck", rx=-3.0 * math.sin(TAU * t + 0.46))
+    add(p, "head", rx=2.5 * math.sin(TAU * t + 0.58), rz=1.5 * math.sin(TAU * t * 0.5))
+    add(p, "ear_L", rx=-8.0)
+    add(p, "ear_R", rx=-8.0)
+    R.tail_wave(p, t, amp_yaw=6.0, amp_pitch=12.0, cycles=1.0, lag=0.18)
+    add(p, "tail_01", rx=-22.0)
+    add(p, "tail_02", rx=-10.0)
     return p, ik
 
 
 def clip_jump_start(t):
     p, ik = {}, all_ik()
-    u = R.smoothstep(0.0, 1.0, t)
-    p["loc:hips"] = (0.0, 0.0, R.lerp(-0.052, 0.008, u))
-    add(p, "hips", rx=R.lerp(-4.0, 6.0, u))
-    add(p, "spine_01", rx=R.lerp(-6.0, 4.0, u))
-    add(p, "spine_02", rx=R.lerp(-3.0, 2.0, u))
-    add(p, "chest", rx=R.lerp(-2.0, 2.0, u))
-    add(p, "neck", rx=R.lerp(8.0, -8.0, u))
-    add(p, "head", rx=R.lerp(4.0, -6.0, u))
-    add(p, "tail_01", rx=R.lerp(-12.0, -30.0, u))
+    # hráč zmáčkl skok: nejdřív se sbalit, na konci vystřelit
+    crouch = math.sin(math.pi * min(1.0, t * 0.92))
+    u = R.smoothstep(0.55, 1.0, t)
+    p["loc:hips"] = (0.0, 0.0, -0.050 * crouch + 0.012 * u)
+    add(p, "hips", rx=-6.0 * crouch + 8.0 * u)
+    add(p, "spine_01", rx=-9.0 * crouch + 5.0 * u)
+    add(p, "spine_02", rx=-5.0 * crouch + 3.0 * u)
+    add(p, "chest", rx=-3.0 * crouch)
+    add(p, "neck", rx=7.0 * crouch - 9.0 * u)
+    add(p, "head", rx=5.0 * crouch - 7.0 * u)
+    add(p, "ear_L", rx=5.0 * crouch)
+    add(p, "ear_R", rx=5.0 * crouch)
+    add(p, "tail_01", rx=8.0 * crouch - 26.0 * u)
+    add(p, "tail_02", rx=4.0 * crouch - 12.0 * u)
     return p, ik
 
 
 def clip_jump_air(t):
     p = {}
-    R.leg_pose(p, "L", True, -42.0, 0.0, knee=18.0)
-    R.leg_pose(p, "R", True, -42.0, 0.0, knee=18.0)
-    R.leg_pose(p, "L", False, 38.0, 0.0, knee=-16.0)
-    R.leg_pose(p, "R", False, 38.0, 0.0, knee=-16.0)
-    add(p, "hips", rx=5.0)
-    add(p, "spine_01", rx=-6.0)
-    add(p, "spine_02", rx=-4.0)
-    add(p, "neck", rx=-10.0)
-    add(p, "head", rx=-6.0)
-    add(p, "tail_01", rx=-36.0)
-    add(p, "tail_02", rx=-16.0)
-    add(p, "tail_03", rx=-6.0)
+    reach = R.smoothstep(0.30, 0.85, t)
+    # přední nohy nejdřív schované, ke konci se natahují na dopad
+    R.leg_pose(p, "L", True, -52.0 + 40.0 * reach, 0.0, knee=38.0 - 30.0 * reach)
+    R.leg_pose(p, "R", True, -52.0 + 40.0 * reach, 0.0, knee=38.0 - 30.0 * reach)
+    R.leg_pose(p, "L", False, 34.0 - 20.0 * reach, 0.0, knee=-18.0 + 12.0 * reach)
+    R.leg_pose(p, "R", False, 34.0 - 20.0 * reach, 0.0, knee=-18.0 + 12.0 * reach)
+    add(p, "hips", rx=6.0 - 4.0 * reach)
+    add(p, "spine_01", rx=-8.0 + 5.0 * reach)
+    add(p, "spine_02", rx=-5.0 + 3.0 * reach)
+    add(p, "neck", rx=-12.0 + 6.0 * reach)
+    add(p, "head", rx=-7.0 + 5.0 * reach)
+    add(p, "tail_01", rx=-38.0 + 16.0 * reach)
+    add(p, "tail_02", rx=-18.0 + 8.0 * reach)
+    add(p, "tail_03", rx=-8.0 + 4.0 * reach)
     return p
 
 
 def clip_jump_land(t):
     p, ik = {}, all_ik()
     u = R.smoothstep(0.0, 1.0, t)
-    dip = math.sin(math.pi * min(1.0, t * 1.4)) * 0.038
-    p["loc:hips"] = (0.0, 0.0, -dip + 0.004 * u)
-    add(p, "hips", rx=-2.0 * (dip / 0.038))
-    add(p, "spine_01", rx=-3.0 * (dip / 0.038))
-    add(p, "neck", rx=4.0 * (dip / 0.038))
-    add(p, "head", rx=3.0 * (dip / 0.038))
-    R.tail_wave(p, t, amp_yaw=4.0, amp_pitch=5.0, cycles=1.0)
+    dip = math.sin(math.pi * min(1.0, t * 1.25)) * 0.045
+    p["loc:hips"] = (0.0, 0.0, -dip + 0.005 * u)
+    k = dip / 0.045 if dip > 0.0 else 0.0
+    add(p, "hips", rx=-5.0 * k)
+    add(p, "spine_01", rx=-7.0 * k)
+    add(p, "spine_02", rx=-4.0 * k)
+    add(p, "neck", rx=8.0 * k)
+    add(p, "head", rx=5.0 * k)
+    add(p, "ear_L", rx=5.0 * k)
+    add(p, "ear_R", rx=5.0 * k)
+    R.tail_wave(p, t, amp_yaw=4.0, amp_pitch=6.0, cycles=1.0)
     return p, ik
 
 
 def clip_meow(t):
     p, ik = {}, all_ik()
     u = math.sin(math.pi * min(1.0, t * 1.1))
-    add(p, "neck", rx=-10.0 * u)
-    add(p, "head", rx=-12.0 * u)
-    add(p, "jaw", rx=26.0 * u)
-    add(p, "ear_L", rx=-6.0 * u)
-    add(p, "ear_R", rx=-6.0 * u)
-    add(p, "tail_01", rx=-14.0 * u)
-    R.tail_wave(p, t, amp_yaw=8.0 * u, amp_pitch=4.0, cycles=1.0)
+    add(p, "neck", rx=-11.0 * u, rz=1.6 * u)
+    add(p, "head", rx=-13.0 * u, rz=-1.5 * u)
+    add(p, "jaw", rx=28.0 * u)
+    add(p, "ear_L", rx=-7.0 * u, rz=-3.0 * u)
+    add(p, "ear_R", rx=-7.0 * u, rz=3.0 * u)
+    add(p, "tail_01", rx=-16.0 * u)
+    add(p, "tail_05", rz=8.0 * u)
+    R.tail_wave(p, t, amp_yaw=7.0 * u, amp_pitch=4.0, cycles=1.0)
     return p, ik
 
 
 def clip_sit(t):
     p = {}
     u = R.smoothstep(0.0, 1.0, min(1.0, t * 1.6))
+    look = 4.0 * math.sin(TAU * (t - 0.55) * 0.8) * R.smoothstep(0.45, 0.8, t)
     p["loc:hips"] = (0.0, 0.0, R.lerp(0.0, -0.055, u))
-    add(p, "hips", rx=R.lerp(0.0, -14.0, u))
-    add(p, "spine_01", rx=R.lerp(0.0, 8.0, u))
-    add(p, "spine_02", rx=R.lerp(0.0, 6.0, u))
-    add(p, "neck", rx=R.lerp(0.0, 4.0, u))
-    # zadní nohy složené, přední stojí
-    R.leg_pose(p, "L", False, R.lerp(0.0, -34.0, u), 0.0, knee=R.lerp(0.0, 62.0, u), base_pitch=R.lerp(0.0, -14.0, u))
-    R.leg_pose(p, "R", False, R.lerp(0.0, -34.0, u), 0.0, knee=R.lerp(0.0, 62.0, u), base_pitch=R.lerp(0.0, -14.0, u))
-    add(p, "tail_01", rx=R.lerp(0.0, 16.0, u))
-    add(p, "tail_02", rx=R.lerp(0.0, 10.0, u))
+    add(p, "hips", rx=R.lerp(0.0, -16.0, u))
+    add(p, "spine_01", rx=R.lerp(0.0, 10.0, u))
+    add(p, "spine_02", rx=R.lerp(0.0, 7.0, u))
+    add(p, "chest", rx=R.lerp(0.0, 2.0, u))
+    add(p, "neck", rx=R.lerp(0.0, 4.0, u), rz=look * 0.3)
+    add(p, "head", rz=look)
+    # zadní nohy složené vedle předních, přední stojí
+    R.leg_pose(p, "L", False, R.lerp(0.0, -42.0, u), 0.0,
+               knee=R.lerp(0.0, 74.0, u), base_pitch=R.lerp(0.0, -16.0, u))
+    R.leg_pose(p, "R", False, R.lerp(0.0, -42.0, u), 0.0,
+               knee=R.lerp(0.0, 74.0, u), base_pitch=R.lerp(0.0, -16.0, u))
+    add(p, "tail_01", rx=R.lerp(0.0, 20.0, u))
+    add(p, "tail_02", rx=R.lerp(0.0, 14.0, u))
+    add(p, "tail_05", rz=R.lerp(0.0, 8.0, u) * math.sin(TAU * t * 1.5))
+    R.tail_wave(p, t, amp_yaw=3.0 * u, amp_pitch=2.0, cycles=0.5, lag=0.2)
     return p, {"FL_upper": ankle("FL"), "FR_upper": ankle("FR")}
 
 
 def clip_scratch(t):
     p, ik = {}, all_ik()
     hit = math.sin(math.pi * min(1.0, t * 1.2))
-    # pravá přední tlapa škrábe
+    # pravá přední tlapa škrábe, tělo se naklání do tahu
     p.pop("FR_upper", None)
-    R.leg_pose(p, "R", True, -55.0 - 25.0 * hit, 0.0, knee=-30.0 * hit)
-    add(p, "neck", rx=-4.0 * hit)
-    add(p, "head", rx=6.0 * hit)
-    add(p, "jaw", rx=6.0 * hit)
-    add(p, "tail_01", rx=-8.0 * hit)
+    R.leg_pose(p, "R", True, -55.0 - 26.0 * hit, 0.0, knee=-32.0 * hit)
+    add(p, "chest", rz=-4.0 * hit)
+    add(p, "spine_02", rz=-2.0 * hit)
+    add(p, "neck", rx=-5.0 * hit, rz=2.0 * hit)
+    add(p, "head", rx=7.0 * hit, rz=3.0 * hit)
+    add(p, "jaw", rx=7.0 * hit)
+    add(p, "ear_L", rx=-4.0 * hit)
+    add(p, "tail_01", rx=-9.0 * hit)
     return p
 
 
 CLIPS_P = [
     ("idle", clip_idle, 2.0),
-    ("walk", clip_walk, 1.0),
-    ("trot", clip_trot, 0.7),
-    ("run", clip_run, 0.5),
-    ("jump_start", clip_jump_start, 0.15),
-    ("jump_air", clip_jump_air, 0.4),
-    ("jump_land", clip_jump_land, 0.25),
+    ("walk", clip_walk, 0.9),
+    ("trot", clip_trot, 0.62),
+    ("run", clip_run, 0.44),
+    ("jump_start", clip_jump_start, 0.16),
+    ("jump_air", clip_jump_air, 0.45),
+    ("jump_land", clip_jump_land, 0.28),
     ("meow", clip_meow, 0.8),
-    ("sit", clip_sit, 1.5),
+    ("sit", clip_sit, 1.6),
     ("scratch", clip_scratch, 1.0),
 ]
 
@@ -291,22 +324,33 @@ class Builder:
         self.weights: list[dict[str, float]] = []
         self.faces: list[tuple[int, ...]] = []
         self.mats: list[int] = []
+        self.colors: list[tuple[float, float, float, float]] = []
+        self.color_fn = None
 
-    def vert(self, co, w: dict[str, float]) -> int:
+    def vert(self, co, w: dict[str, float], color=None) -> int:
         self.verts.append((co.x, co.y, co.z))
         total = sum(w.values()) or 1.0
         self.weights.append({k: v / total for k, v in w.items() if v > 1e-4})
+        if color is not None:
+            self.colors.append((color[0], color[1], color[2], 1.0))
+        else:
+            shade = self.color_fn(co) if self.color_fn else (1.0, 1.0, 1.0)
+            self.colors.append((shade[0], shade[1], shade[2], 1.0))
         return len(self.verts) - 1
 
     def face(self, idx, mat: int) -> None:
         self.faces.append(tuple(idx))
         self.mats.append(mat)
 
-    def ring(self, center, right, up, rx: float, ry: float, n: int, w) -> list[int]:
+    def ring(self, center, right, up, rx: float, ry: float, n: int, w, exponent: float = 2.0) -> list[int]:
         out = []
         for i in range(n):
             a = TAU * i / n
-            p = center + right * (math.cos(a) * rx) + up * (math.sin(a) * ry)
+            ca, sa = math.cos(a), math.sin(a)
+            if exponent != 2.0:
+                ca = math.copysign(abs(ca) ** (2.0 / exponent), ca)
+                sa = math.copysign(abs(sa) ** (2.0 / exponent), sa)
+            p = center + right * (ca * rx) + up * (sa * ry)
             out.append(self.vert(p, w))
         return out
 
@@ -337,6 +381,71 @@ class Builder:
 def smoothstep(x: float) -> float:
     x = max(0.0, min(1.0, x))
     return x * x * (3.0 - 2.0 * x)
+
+
+# ---------------------------------------------------------------------------
+# barvy srsti — tabby pattern se peče do vertex colors
+# ---------------------------------------------------------------------------
+
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def smooth01(x: float) -> float:
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+BELLY = (0.52, 0.47, 0.41)
+FLANK = (0.30, 0.265, 0.23)
+BACK = (0.09, 0.08, 0.07)
+PAW = (0.06, 0.05, 0.045)
+
+
+def stripe(y: float, period: float, phase: float = 0.0) -> float:
+    """0..1, ostré tmavé pruhy podél osy Y."""
+    s = math.sin(y * TAU / period + phase)
+    return smooth01((s - 0.05) / 0.65)
+
+
+def fur_body_color(co) -> tuple[float, float, float]:
+    # 0 = břicho, 1 = hřbet
+    t = smooth01((co.z - 0.115) / 0.115)
+    base = mix(BELLY, FLANK, smooth01(t * 1.25))
+    base = mix(base, BACK, smooth01((t - 0.32) / 0.68) * 0.85)
+    band = stripe(co.y, 0.076, 0.4) * smooth01((t - 0.05) / 0.55)
+    base = mix(base, BACK, band * 0.9)
+    # jemné prosvětlení hrudi
+    chest = smooth01((-co.y - 0.09) / 0.06) * smooth01((0.21 - co.z) / 0.07)
+    return mix(base, BELLY, chest * 0.55)
+
+
+def fur_head_color(co) -> tuple[float, float, float]:
+    base = mix(FLANK, BACK, smooth01((co.z - 0.24) / 0.07) * 0.9)
+    # světlý čumák, brada a tváře
+    muzzle = smooth01((-co.y - 0.275) / 0.05)
+    base = mix(base, BELLY, muzzle * 0.9)
+    # tmavé pruhy na čele
+    band = stripe(co.y, 0.05, 1.2) * smooth01((co.z - 0.255) / 0.05)
+    base = mix(base, BACK, band * 0.6)
+    return base
+
+
+def fur_leg_color(co) -> tuple[float, float, float]:
+    base = mix(FLANK, BACK, smooth01((co.z - 0.08) / 0.13) * 0.6)
+    # tmavé tlapky a pruhy na nohou
+    base = mix(base, PAW, smooth01((0.05 - co.z) / 0.035) * 0.95)
+    band = stripe(co.z, 0.045, 0.3) * smooth01((0.13 - co.z) / 0.06)
+    return mix(base, BACK, band * 0.5)
+
+
+def fur_tail_color(co) -> tuple[float, float, float]:
+    base = mix(FLANK, BACK, 0.5)
+    band = stripe(co.y * 0.62 + co.z * 0.78, 0.05, 0.9)
+    base = mix(base, BACK, band * 0.75)
+    # tmavá špička
+    tip = smooth01((co.y - 0.18) / 0.06) if co.y > 0.10 else 0.0
+    return mix(base, PAW, tip * 0.8)
 
 
 def y_weights(y: float, table, blend: float = 0.038) -> dict[str, float]:
@@ -372,6 +481,46 @@ def bone_pt(name: str, end: int = 0) -> mathutils.Vector:
     return mathutils.Vector(b[1] if end == 0 else b[2])
 
 
+def catmull(p0, p1, p2, p3, t: float):
+    t2 = t * t
+    t3 = t2 * t
+    out = []
+    for i in range(len(p1)):
+        out.append(0.5 * (
+            2.0 * p1[i]
+            + (-p0[i] + p2[i]) * t
+            + (2.0 * p0[i] - 5.0 * p1[i] + 4.0 * p2[i] - p3[i]) * t2
+            + (-p0[i] + 3.0 * p1[i] - 3.0 * p2[i] + p3[i]) * t3
+        ))
+    return tuple(out)
+
+
+def sample_catmull(ctrl: list[tuple], steps: int) -> list[tuple]:
+    ext = [ctrl[0]] + ctrl + [ctrl[-1]]
+    out = []
+    for i in range(len(ctrl) - 1):
+        p0, p1, p2, p3 = ext[i], ext[i + 1], ext[i + 2], ext[i + 3]
+        for s in range(steps):
+            out.append(catmull(p0, p1, p2, p3, s / steps))
+    out.append(ctrl[-1])
+    return out
+
+
+def uv_sphere(b: Builder, center, rx: float, ry: float, rz: float, n: int, w, mat: int, lat: int = 7) -> None:
+    rings = []
+    for k in range(1, lat):
+        phi = -math.pi / 2 + math.pi * k / lat
+        r = math.cos(phi)
+        z = math.sin(phi) * rz
+        rings.append(b.ring(center + mathutils.Vector((0.0, 0.0, z)),
+                            mathutils.Vector((1, 0, 0)), mathutils.Vector((0, 1, 0)),
+                            rx * r, ry * r, n, w))
+    for a, c in zip(rings, rings[1:]):
+        b.bridge(a, c, mat)
+    b.cap(rings[0], center + mathutils.Vector((0, 0, -rz)), w, mat, flip=True)
+    b.cap(rings[-1], center + mathutils.Vector((0, 0, rz)), w, mat)
+
+
 # ---------------------------------------------------------------------------
 # tělo
 # ---------------------------------------------------------------------------
@@ -384,201 +533,236 @@ def build_body(b: Builder, mat: int) -> None:
         ("chest", -0.135, -0.075),
         ("neck", -0.205, -0.135),
     ]
+    # (y, střed z, poloměr x, poloměr z)
     ctrl = [
-        (0.230, 0.144, 0.018, 0.020),
-        (0.208, 0.158, 0.046, 0.048),
-        (0.170, 0.169, 0.062, 0.061),
-        (0.105, 0.171, 0.068, 0.066),
-        (0.045, 0.173, 0.062, 0.063),
-        (-0.015, 0.177, 0.058, 0.061),
-        (-0.070, 0.181, 0.064, 0.067),
-        (-0.110, 0.186, 0.074, 0.078),
-        (-0.148, 0.196, 0.060, 0.064),
-        (-0.180, 0.214, 0.050, 0.052),
-        (-0.202, 0.228, 0.046, 0.047),
+        (0.214, 0.166, 0.014, 0.014),
+        (0.196, 0.171, 0.050, 0.048),
+        (0.162, 0.174, 0.064, 0.058),
+        (0.118, 0.175, 0.066, 0.059),
+        (0.062, 0.176, 0.060, 0.056),
+        (0.005, 0.176, 0.056, 0.055),
+        (-0.052, 0.179, 0.059, 0.061),
+        (-0.098, 0.185, 0.068, 0.072),
+        (-0.136, 0.193, 0.065, 0.069),
+        (-0.170, 0.203, 0.055, 0.058),
+        (-0.198, 0.218, 0.043, 0.045),
     ]
-    n = 26
+    samples = sample_catmull(ctrl, 5)
+    b.color_fn = fur_body_color
     path = []
-    for i in range(n + 1):
-        f = (i / n) * (len(ctrl) - 1)
-        i0 = min(int(f), len(ctrl) - 2)
-        k = f - i0
-        a, c = ctrl[i0], ctrl[i0 + 1]
-        y = a[0] + (c[0] - a[0]) * k
-        z = a[1] + (c[1] - a[1]) * k
-        rx = a[2] + (c[2] - a[2]) * k
-        ry = a[3] + (c[3] - a[3]) * k
+    for (y, zc, rx, rz) in samples:
         path.append({
-            "center": mathutils.Vector((0.0, y, z)),
+            "center": mathutils.Vector((0.0, y, zc)),
             "right": mathutils.Vector((1.0, 0.0, 0.0)),
             "up": mathutils.Vector((0.0, 0.0, 1.0)),
             "rx": rx,
-            "ry": ry,
+            "ry": rz,
             "w": y_weights(y, table),
         })
-    b.tube(path, 12, mat)
+    rings = []
+    for i, s in enumerate(path):
+        rings.append(b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 18, s["w"], 2.25))
+    for a, c in zip(rings, rings[1:]):
+        b.bridge(a, c, mat)
+    b.cap(rings[0], path[0]["center"] + mathutils.Vector((0, 0.004, 0)), path[0]["w"], mat, flip=True)
+    b.cap(rings[-1], path[-1]["center"] + mathutils.Vector((0, -0.004, 0)), path[-1]["w"], mat)
+
+    # krk — vyplní přechod mezi trupem a hlavou
+    uv_sphere(b, mathutils.Vector((0.0, -0.196, 0.237)), 0.044, 0.050, 0.050, 12,
+              {"neck": 0.6, "head": 0.4}, mat, lat=7)
+    b.color_fn = None
 
 
 def build_leg(b: Builder, side: str, front: bool, mat: int, pad_mat: int) -> None:
     p = "F" if front else "H"
     names = [f"{p}{side}_upper", f"{p}{side}_lower", f"{p}{side}_foot"]
     pts = [bone_pt(names[0], 0), bone_pt(names[1], 0), bone_pt(names[2], 0), bone_pt(names[2], 1)]
-    radii = [0.036, 0.026, 0.018, 0.013] if front else [0.042, 0.028, 0.017, 0.013]
+    radii = [0.044, 0.033, 0.021, 0.010] if front else [0.052, 0.036, 0.021, 0.009]
     joints = [0.0, 0.36, 0.72, 1.0]
-    n = 10
-    path = []
-    for seg in range(3):
-        a, c = pts[seg], pts[seg + 1]
-        d = c - a
-        length = d.length
-        d.normalize()
-        right = d.cross(mathutils.Vector((0.0, 1.0, 0.0)))
-        if right.length < 1e-4:
-            right = d.cross(mathutils.Vector((1.0, 0.0, 0.0)))
-        right.normalize()
-        up = right.cross(d).normalized()
-        steps = 3 if seg < 2 else 2
-        for s in range(steps):
-            u = s / steps
-            t = (seg + u) / 3
-            r = radii[seg] + (radii[seg + 1] - radii[seg]) * u
-            path.append({
-                "center": a + d * (length * u),
-                "right": right,
-                "up": up,
-                "rx": r,
-                "ry": r,
-                "w": chain_weights(t, names, joints, 0.10),
-            })
-    path.append({
-        "center": pts[-1],
-        "right": mathutils.Vector((1.0, 0.0, 0.0)),
-        "up": mathutils.Vector((0.0, 0.0, 1.0)),
-        "rx": radii[-1],
-        "ry": radii[-1],
-        "w": {names[-1]: 1.0},
-    })
-    b.tube(path, n, mat)
 
-    # polštářek tlapky (plochý, na zemi)
+    # vyhlazená střednice nohy + plynulé poloměry
+    ctrl = [(pts[i].x, pts[i].y, pts[i].z, radii[i]) for i in range(4)]
+    samples = sample_catmull(ctrl, 4)
+    b.color_fn = fur_leg_color
+    path = []
+    for i, (x, y, z, r) in enumerate(samples):
+        t = i / (len(samples) - 1)
+        center = mathutils.Vector((x, y, z))
+        # orientace prstence kolmo na tečnu
+        if i < len(samples) - 1:
+            nxt = samples[i + 1]
+            tangent = mathutils.Vector((nxt[0] - x, nxt[1] - y, nxt[2] - z))
+        else:
+            prev = samples[i - 1]
+            tangent = mathutils.Vector((x - prev[0], y - prev[1], z - prev[2]))
+        tangent.normalize()
+        right = tangent.cross(mathutils.Vector((0.0, 1.0, 0.0)))
+        if right.length < 1e-4:
+            right = tangent.cross(mathutils.Vector((1.0, 0.0, 0.0)))
+        right.normalize()
+        up = right.cross(tangent).normalized()
+        path.append({
+            "center": center,
+            "right": right,
+            "up": up,
+            "rx": r,
+            "ry": r * 1.06,
+            "w": chain_weights(t, names, joints, 0.14),
+        })
+    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 12, s["w"]) for s in path]
+    for a, c in zip(rings, rings[1:]):
+        b.bridge(a, c, mat)
+    b.cap(rings[0], path[0]["center"], path[0]["w"], mat, flip=True)
+    b.cap(rings[-1], path[-1]["center"], path[-1]["w"], mat, flip=True)
+
+    # tlapa: oválný polštář s prsty
     foot = pts[-1]
-    ring = b.ring(foot + mathutils.Vector((0, 0, 0.004)),
-                  mathutils.Vector((1, 0, 0)), mathutils.Vector((0, 1, 0)),
-                  0.017, 0.020, 10, {names[-1]: 1.0})
-    b.cap(ring, foot + mathutils.Vector((0, 0, -0.001)), {names[-1]: 1.0}, pad_mat, flip=True)
+    w_foot = {names[-1]: 1.0}
+    paw_center = foot + mathutils.Vector((0.0, -0.010, 0.008))
+    uv_sphere(b, paw_center, 0.021, 0.030, 0.016, 12, w_foot, mat, lat=6)
+    for k in (-1, 0, 1):
+        uv_sphere(b, paw_center + mathutils.Vector((k * 0.011, -0.021, -0.005)),
+                  0.008, 0.009, 0.008, 8, w_foot, mat, lat=5)
+    # růžový polštářek zespodu (bílá barva = čistý materiál)
+    b.color_fn = None
+    pad = b.ring(paw_center + mathutils.Vector((0.0, -0.004, -0.013)),
+                 mathutils.Vector((1, 0, 0)), mathutils.Vector((0, 1, 0)),
+                 0.014, 0.020, 10, w_foot)
+    b.cap(pad, paw_center + mathutils.Vector((0.0, -0.004, -0.017)), w_foot, pad_mat, flip=True)
+    b.color_fn = None
 
 
 def build_tail(b: Builder, mat: int) -> None:
     names = ["tail_%02d" % i for i in range(1, 6)]
     pts = [bone_pt(names[0], 0)] + [bone_pt(nm, 1) for nm in names]
+    radii = [0.024, 0.021, 0.018, 0.015, 0.011, 0.006]
     joints = [0.0, 0.20, 0.41, 0.62, 0.83, 1.0]
-    radii = [0.026, 0.022, 0.019, 0.016, 0.013, 0.010]
-    n = 8
+    ctrl = [(pts[i].x, pts[i].y, pts[i].z, radii[i]) for i in range(6)]
+    samples = sample_catmull(ctrl, 6)
+    b.color_fn = fur_tail_color
+
     path = []
-    for seg in range(5):
-        a, c = pts[seg], pts[seg + 1]
-        d = c - a
-        length = d.length
-        d.normalize()
-        right = d.cross(mathutils.Vector((0.0, 0.0, 1.0)))
+    for i, (x, y, z, r) in enumerate(samples):
+        t = i / (len(samples) - 1)
+        center = mathutils.Vector((x, y, z))
+        if i < len(samples) - 1:
+            nxt = samples[i + 1]
+            tangent = mathutils.Vector((nxt[0] - x, nxt[1] - y, nxt[2] - z))
+        else:
+            prev = samples[i - 1]
+            tangent = mathutils.Vector((x - prev[0], y - prev[1], z - prev[2]))
+        tangent.normalize()
+        right = tangent.cross(mathutils.Vector((0.0, 0.0, 1.0)))
         if right.length < 1e-4:
-            right = d.cross(mathutils.Vector((0.0, 1.0, 0.0)))
+            right = tangent.cross(mathutils.Vector((0.0, 1.0, 0.0)))
         right.normalize()
-        up = right.cross(d).normalized()
-        for s in range(2):
-            u = s / 2
-            t = (seg + u) / 5
-            r = radii[seg] + (radii[seg + 1] - radii[seg]) * u
-            path.append({
-                "center": a + d * (length * u),
-                "right": right, "up": up, "rx": r, "ry": r,
-                "w": chain_weights(t, names, joints, 0.07),
-            })
-    path.append({"center": pts[-1], "right": mathutils.Vector((1, 0, 0)),
-                 "up": mathutils.Vector((0, 0, 1)), "rx": 0.008, "ry": 0.008,
-                 "w": {names[-1]: 1.0}})
-    b.tube(path, n, mat)
+        up = right.cross(tangent).normalized()
+        path.append({
+            "center": center, "right": right, "up": up,
+            "rx": r, "ry": r * 1.03,
+            "w": chain_weights(t, names, joints, 0.09),
+        })
+    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 10, s["w"]) for s in path]
+    for a, c in zip(rings, rings[1:]):
+        b.bridge(a, c, mat)
+    b.cap(rings[0], pts[0] + mathutils.Vector((0, -0.006, 0)), path[0]["w"], mat, flip=True)
+    b.cap(rings[-1], pts[-1], path[-1]["w"], mat)
+    b.color_fn = None
 
 
 def build_head(b: Builder, mat: int, ear_mat: int) -> None:
     head_w = {"head": 1.0}
-    neck_w = {"head": 0.5, "neck": 0.5}
-    center = mathutils.Vector((0.0, -0.230, 0.250))
+    neck_w = {"head": 0.35, "neck": 0.65}
+    center = mathutils.Vector((0.0, -0.235, 0.253))
     right = mathutils.Vector((1.0, 0.0, 0.0))
     up = mathutils.Vector((0.0, 0.0, 1.0))
-    # +dy = dozadu k tělu, -dy = dopředu k čumáku
+    # (dy, rx, rz, z_offset, weights)
     profile = [
-        (0.074, 0.048, 0.046, neck_w),
-        (0.044, 0.072, 0.064, head_w),
-        (0.000, 0.082, 0.070, head_w),
-        (-0.036, 0.074, 0.063, head_w),
-        (-0.060, 0.050, 0.045, head_w),
+        (0.052, 0.040, 0.040, 0.000, neck_w),
+        (0.030, 0.058, 0.054, 0.002, {"head": 0.75, "neck": 0.25}),
+        (0.006, 0.073, 0.067, 0.002, head_w),
+        (-0.018, 0.077, 0.069, 0.000, head_w),
+        (-0.038, 0.071, 0.063, -0.002, head_w),
+        (-0.054, 0.058, 0.052, -0.005, head_w),
+        (-0.066, 0.042, 0.038, -0.007, head_w),
     ]
-    rings = [b.ring(center + mathutils.Vector((0, dy, 0)), right, up, rx, ry, 12, w)
-             for (dy, rx, ry, w) in profile]
+    b.color_fn = fur_head_color
+    rings = [b.ring(center + mathutils.Vector((0, dy, dz)), right, up, rx, rz, 16, w, 2.15)
+             for (dy, rx, rz, dz, w) in profile]
     for a, c in zip(rings, rings[1:]):
         b.bridge(a, c, mat)
-    b.cap(rings[0], center + mathutils.Vector((0, 0.080, 0)), neck_w, mat, flip=True)
-    b.cap(rings[-1], center + mathutils.Vector((0, -0.066, 0)), head_w, mat)
+    b.cap(rings[0], center + mathutils.Vector((0, 0.056, 0)), neck_w, mat, flip=True)
+    b.cap(rings[-1], center + mathutils.Vector((0, -0.071, -0.007)), head_w, mat)
 
-    # čumák
-    muzzle = []
-    for dy, rx, ry in [(-0.048, 0.038, 0.031), (-0.070, 0.032, 0.026), (-0.088, 0.022, 0.019)]:
-        muzzle.append(b.ring(center + mathutils.Vector((0, dy, -0.020)), right, up, rx, ry, 10, head_w))
-    for a, c in zip(muzzle, muzzle[1:]):
-        b.bridge(a, c, mat)
-    b.cap(muzzle[-1], center + mathutils.Vector((0, -0.096, -0.022)), head_w, mat)
-
-    # uši
-    for side, sx in (("L", 1.0), ("R", -1.0)):
-        base = mathutils.Vector((sx * 0.034, -0.202, 0.288))
-        tip = mathutils.Vector((sx * 0.050, -0.184, 0.372))
-        w = {f"ear_{side}": 0.85, "head": 0.15}
-        d = (tip - base).normalized()
-        right_e = d.cross(mathutils.Vector((1.0, 0.0, 0.0))).normalized()
-        up_e = right_e.cross(d).normalized()
-        ring = b.ring(base, right_e, up_e, 0.030, 0.016, 8, w)
-        b.cap(ring, tip, w, ear_mat)
-
-
-def build_details(b: Builder, fur_mat: int, eye_mat: int, nose_mat: int, pad_mat: int) -> None:
-    head_w = {"head": 1.0}
+    # lícní polštářky (vousky) a brada
     for sx in (1.0, -1.0):
-        c = mathutils.Vector((sx * 0.041, -0.266, 0.267))
-        rings = [b.ring(c + mathutils.Vector((0, 0, dz)), mathutils.Vector((1, 0, 0)),
-                        mathutils.Vector((0, 1, 0)), r, r, 8, head_w)
-                 for dz, r in [(-0.012, 0.006), (-0.006, 0.011), (0.0, 0.013), (0.006, 0.010), (0.012, 0.005)]]
-        for a, cc in zip(rings, rings[1:]):
-            b.bridge(a, cc, eye_mat)
-        b.cap(rings[0], c + mathutils.Vector((0, 0, -0.013)), head_w, eye_mat, flip=True)
-        b.cap(rings[-1], c + mathutils.Vector((0, 0, 0.013)), head_w, eye_mat)
+        uv_sphere(b, mathutils.Vector((sx * 0.019, -0.305, 0.239)),
+                  0.018, 0.011, 0.011, 10, head_w, mat, lat=5)
+    uv_sphere(b, mathutils.Vector((0.0, -0.302, 0.218)), 0.018, 0.010, 0.010, 10, head_w, mat, lat=5)
 
-    c = mathutils.Vector((0.0, -0.316, 0.238))
-    rings = [b.ring(c + mathutils.Vector((0, 0, dz)), mathutils.Vector((1, 0, 0)),
-                    mathutils.Vector((0, 1, 0)), r * 1.3, r, 8, head_w)
-             for dz, r in [(-0.006, 0.0035), (0.0, 0.009), (0.006, 0.0045)]]
-    for a, cc in zip(rings, rings[1:]):
-        b.bridge(a, cc, nose_mat)
-    b.cap(rings[0], c + mathutils.Vector((0, 0, -0.007)), head_w, nose_mat, flip=True)
-    b.cap(rings[-1], c + mathutils.Vector((0, 0, 0.007)), head_w, nose_mat)
+    # uši — ploché trojúhelníky s vnitřní růžovou plochou
+    for side, sx in (("L", 1.0), ("R", -1.0)):
+        base = mathutils.Vector((sx * 0.040, -0.212, 0.288))
+        tip = mathutils.Vector((sx * 0.064, -0.240, 0.368))
+        w = {f"ear_{side}": 0.9, "head": 0.1}
+        d = (tip - base).normalized()
+        right_e = d.cross(mathutils.Vector((0.0, 1.0, 0.0))).normalized()
+        front = mathutils.Vector((0.0, -1.0, 0.0))
+        up_e = right_e.cross(d).normalized()
+        if up_e.dot(front) < 0:
+            up_e = -up_e
+        rings_e = []
+        for u, rw, rt in ((0.0, 0.045, 0.020), (0.55, 0.032, 0.013), (1.0, 0.004, 0.004)):
+            c = base + d * ((tip - base).length * u)
+            rings_e.append(b.ring(c, right_e, up_e, rw, rt, 8, w))
+        for a, c in zip(rings_e, rings_e[1:]):
+            b.bridge(a, c, mat)
+        b.cap(rings_e[0], base, w, mat, flip=True)
+        b.cap(rings_e[-1], tip, w, mat)
+        # vnitřní ucho — plochý klín na přední straně (bílá = bez vlivu barvy srsti)
+        inner_base_l = base + right_e * 0.027 + up_e * 0.006 - front * 0.002
+        inner_base_r = base - right_e * 0.027 + up_e * 0.006 - front * 0.002
+        inner_tip = base + d * ((tip - base).length * 0.80) + up_e * 0.004 - front * 0.004
+        white = (1.0, 1.0, 1.0)
+        vi = [b.vert(inner_base_l, w, white), b.vert(inner_base_r, w, white), b.vert(inner_tip, w, white)]
+        b.face((vi[0], vi[1], vi[2]), ear_mat)
+        b.face((vi[2], vi[1], vi[0]), ear_mat)
+    b.color_fn = None
+
+
+def build_details(b: Builder, fur_mat: int, eye_mat: int, pupil_mat: int,
+                  nose_mat: int, pad_mat: int) -> None:
+    head_w = {"head": 1.0}
+    # oči — mandlové, dopředu, se svislou zornicí
+    for sx in (1.0, -1.0):
+        c = mathutils.Vector((sx * 0.034, -0.289, 0.266))
+        uv_sphere(b, c, 0.018, 0.012, 0.016, 12, head_w, eye_mat, lat=6)
+        uv_sphere(b, c + mathutils.Vector((sx * 0.002, -0.0115, 0.0)),
+                  0.0034, 0.0026, 0.0125, 8, head_w, pupil_mat, lat=5)
+
+    # nos
+    uv_sphere(b, mathutils.Vector((0.0, -0.325, 0.245)), 0.009, 0.005, 0.0065,
+              8, head_w, nose_mat, lat=5)
 
     # fousy
     for sx in (1.0, -1.0):
-        for k, (dy, dz, spread) in enumerate([(-0.002, 0.010, 0.070), (0.002, 0.000, 0.080), (0.006, -0.010, 0.065)]):
-            base = mathutils.Vector((sx * 0.026, -0.292 + dy, 0.238 + dz))
-            tip = base + mathutils.Vector((sx * spread, -0.018, 0.012 * (k - 1)))
+        for k, (dy, dz, spread) in enumerate([(-0.002, 0.011, 0.075), (0.002, 0.001, 0.085), (0.006, -0.009, 0.070)]):
+            base = mathutils.Vector((sx * 0.027, -0.310 + dy, 0.240 + dz))
+            tip = base + mathutils.Vector((sx * spread, -0.020, 0.014 * (k - 1)))
             d = (tip - base).normalized()
             right = d.cross(mathutils.Vector((0, 0, 1))).normalized()
             up = right.cross(d).normalized()
-            ring = b.ring(base, right, up, 0.0020, 0.0020, 4, head_w)
+            ring = b.ring(base, right, up, 0.0016, 0.0016, 4, head_w)
             b.cap(ring, tip, head_w, fur_mat)
+            b.cap(ring, base, head_w, fur_mat, flip=True)
+
 
 
 # ---------------------------------------------------------------------------
 # materiály
 # ---------------------------------------------------------------------------
 
-def make_mat(name, color, rough=0.62, emission=None, strength=0.0):
+def make_mat(name, color, rough=0.62, emission=None, strength=0.0, vertex_color=False):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     bsdf = m.node_tree.nodes.get("Principled BSDF")
@@ -587,16 +771,23 @@ def make_mat(name, color, rough=0.62, emission=None, strength=0.0):
     if emission is not None:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
         bsdf.inputs["Emission Strength"].default_value = strength
+    if vertex_color:
+        bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        attr = m.node_tree.nodes.new("ShaderNodeVertexColor")
+        attr.layer_name = "Col"
+        attr.location = (-320, 240)
+        m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
     return m
 
 
 def build_materials():
     return [
-        make_mat("Cat_Fur", (0.19, 0.17, 0.155), rough=0.9),
-        make_mat("Cat_EarInner", (0.52, 0.33, 0.34), rough=0.9),
-        make_mat("Cat_Eye", (0.55, 0.95, 0.78), rough=0.15, emission=(0.45, 0.95, 0.75), strength=1.8),
-        make_mat("Cat_Nose", (0.55, 0.30, 0.33), rough=0.55),
-        make_mat("Cat_Pad", (0.40, 0.25, 0.27), rough=0.8),
+        make_mat("Cat_Fur", (1.0, 1.0, 1.0), rough=0.88, vertex_color=True),
+        make_mat("Cat_EarInner", (0.38, 0.16, 0.17), rough=0.9),
+        make_mat("Cat_Eye", (0.16, 0.55, 0.34), rough=0.12, emission=(0.35, 0.95, 0.55), strength=0.9),
+        make_mat("Cat_Pupil", (0.01, 0.015, 0.012), rough=0.25),
+        make_mat("Cat_Nose", (0.36, 0.17, 0.19), rough=0.5),
+        make_mat("Cat_Pad", (0.32, 0.16, 0.18), rough=0.75),
     ]
 
 
@@ -620,7 +811,7 @@ def main():
     R.AIRBORNE = {"jump_start", "jump_air", "jump_land"}
 
     mats = build_materials()
-    M_FUR, M_EAR, M_EYE, M_NOSE, M_PAD = range(5)
+    M_FUR, M_EAR, M_EYE, M_PUPIL, M_NOSE, M_PAD = range(6)
 
     b = Builder()
     build_body(b, M_FUR)
@@ -629,16 +820,27 @@ def main():
         build_leg(b, side, True, M_FUR, M_PAD)
         build_leg(b, side, False, M_FUR, M_PAD)
     build_tail(b, M_FUR)
-    build_details(b, M_FUR, M_EYE, M_NOSE, M_PAD)
+    build_details(b, M_FUR, M_EYE, M_PUPIL, M_NOSE, M_PAD)
 
     me = bpy.data.meshes.new("CatMesh")
     me.from_pydata(b.verts, [], b.faces)
-    me.validate(verbose=False)
     for m in mats:
         me.materials.append(m)
     for poly, mi in zip(me.polygons, b.mats):
         poly.material_index = mi
+    before = len(me.polygons)
+    me.validate(verbose=False)
+    if len(me.polygons) != before:
+        R.log("validate odstranil %d polygonů" % (before - len(me.polygons)))
     me.update()
+
+    # tabby pattern z vertex colors (glTF COLOR_0); CORNER funguje ve Workbench i EEVEE
+    ca = me.color_attributes.new(name="Col", type='FLOAT_COLOR', domain='CORNER')
+    flat = []
+    for loop in me.loops:
+        flat.extend(b.colors[loop.vertex_index])
+    ca.data.foreach_set("color", flat)
+    me.color_attributes.active_color = ca
 
     obj = bpy.data.objects.new("Cat", me)
     bpy.context.scene.collection.objects.link(obj)

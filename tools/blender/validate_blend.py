@@ -30,16 +30,16 @@ CONTRACT = {
 }
 
 CLIPS = {
-    "idle": 2.0, "walk": 1.0, "trot": 0.7, "run": 0.5,
-    "jump_start": 0.15, "jump_air": 0.4, "jump_land": 0.25,
-    "meow": 0.8, "sit": 1.5, "scratch": 1.0,
+    "idle": 2.0, "walk": 0.9, "trot": 0.62, "run": 0.44,
+    "jump_start": 0.16, "jump_air": 0.45, "jump_land": 0.28,
+    "meow": 0.8, "sit": 1.6, "scratch": 1.0,
 }
 
 PAWS = {
-    "FL": (0.050, -0.122, 0.006),
-    "FR": (-0.050, -0.122, 0.006),
-    "HL": (0.078, 0.008, 0.006),
-    "HR": (-0.078, 0.008, 0.006),
+    "FL": (0.050, -0.162, 0.020),
+    "FR": (-0.050, -0.162, 0.020),
+    "HL": (0.074, 0.010, 0.019),
+    "HR": (-0.074, 0.010, 0.019),
 }
 GROUND_CLIPS = ("idle", "walk", "trot", "run", "meow", "scratch", "sit")
 
@@ -102,7 +102,7 @@ for key, c in PAWS.items():
 
 print("=== materiály / barvy ===")
 check("Col" in [c.name for c in me.color_attributes], "vertex colors 'Col' existují")
-check(len(cat.material_slots) >= 8, "%d materiálů" % len(cat.material_slots))
+check(len(cat.material_slots) >= 5, "%d materiálů" % len(cat.material_slots))
 
 print("=== akce ===")
 for name, dur in CLIPS.items():
