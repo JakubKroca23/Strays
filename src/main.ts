@@ -2,7 +2,7 @@ import './style.css'
 import * as THREE from 'three'
 import * as RAPIER from '@dimforge/rapier3d-compat'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { CAT, PHYSICS, TITLE } from './core/config'
+import { CAT, CRATE, PHYSICS, TITLE } from './core/config'
 import { clamp, damp } from './core/math'
 import { detectQuality } from './core/quality'
 import { AudioEngine } from './core/audio'
@@ -128,6 +128,7 @@ async function main(): Promise<void> {
   let leanRoll = 0
   let leanPitch = 0
   let prevSpeed = 0
+  let crateQuiet = CRATE.pushQuiet
   let animator: CatAnimator | null = null
   let catHolder: THREE.Group | null = null
   let modelOffsetY = proceduralCat ? -CAT.height / 2 : -CAT.pivotHeight
@@ -160,6 +161,7 @@ async function main(): Promise<void> {
       settings.quality = value
       saveSettings(settings)
     },
+    onClick: () => audio.click(),
   })
 
   function startGame(): void {
@@ -385,7 +387,13 @@ async function main(): Promise<void> {
 
       hud.tick(dt)
       hud.setPrompt(playing && !finished ? interact.prompt : null)
-      level.updateDynamics()
+      level.updateDynamics(dt)
+      const pushes = level.consumeCratePushes()
+      if (playing && !finished && crateQuiet <= 0) {
+        for (let i = 0; i < pushes; i++) audio.pushBox()
+      } else if (crateQuiet > 0 && playing) {
+        crateQuiet -= dt
+      }
       tarp?.update(dt)
       for (const vendor of vendors) vendor.update(dt, scratchPos.x, scratchPos.z)
 
