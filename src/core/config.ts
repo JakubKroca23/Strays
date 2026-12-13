@@ -100,13 +100,14 @@ export const TOUCH = {
 } as const
 
 export const COLORS = {
-  background: 0x08070f,
-  fog: 0x0c0a18,
+  /** Fallback barvy; level JSON má vlastní fog/background. */
+  background: 0x7b6b6c,
+  fog: 0x7b6b6c,
   neon: 0x47f2d0,
   neonAlt: 0xb06cff,
   warm: 0xff9d5c,
-  ground: 0x16141f,
-  groundWet: 0x1b1826,
+  ground: 0x3a3e46,
+  groundWet: 0x2a3036,
 
   tarp: 0x7b3f4a,
   tarpSeam: 0x9c5a66,

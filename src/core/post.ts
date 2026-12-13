@@ -30,12 +30,13 @@ export class PostFX {
     composer.setPixelRatio(renderer.getPixelRatio())
     composer.setSize(window.innerWidth, window.innerHeight)
     composer.addPass(new RenderPass(scene, camera))
+    // Jemný bloom: lucerny a okna, ne celé nebe. Threshold drží sky mimo.
     composer.addPass(
       new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.32,
-        0.4,
-        0.86,
+        0.26,
+        0.52,
+        0.88,
       ),
     )
     composer.addPass(new SMAAPass())

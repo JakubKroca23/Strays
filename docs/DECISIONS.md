@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0024 — Realističtější grafika prostředí (bez fotorealismu)
+**Datum:** 2026-12-13
+**Kontext:** Jakub chce realističtější grafiku celkově. SPEC už popisuje venkovní soumrak místo neonové uličky; ADR-0018 omezil realismus na kočku. FPS budget (60 @ 1080p, < 150 draw / < 300k tris) a zákaz Stray assetů zůstávají.
+**Rozhodnutí:** Prostředí se posune k levnému realističtějšímu looku: soumrakové IBL (`createTwilightEnv` → PMREM na GPU, `createTwilightCube` na software GL; jen `high`), `MeshPhysicalMaterial` clearcoat na asfaltu, proceduralní fresnelové louže (odraz nebe bez Reflectoru), hustší fog, sodíkové lucerny, jemnější bloom/SMAA. Kočka (`cat.glb`) a audio se nemění. Žádný ray tracing, SAO ani planar Reflector.
+**Důsledky:** ADR-0018 zůstává v platnosti pro pohyb kočky; světla/materiály/post se smí realisticky ladit v limitu SPECu. `low` bez IBL a bez post. Louže se sloučí do jednoho meshe. PMREM na SwiftShaderu se přeskočí (zasekával start).
+**Souvisí:** ADR-0019 (okraj města), ADR-0010 (post jen high), ADR-0003 (žádné assety ze Stray).
+
+---
+
 ## ADR-0023 — Dotykové ovládání v2: palcové zóny bez vějíře
 **Datum:** 2026-12-13
 **Kontext:** V1 (ADR-0015) mělo čárkovaný klidový kroužek a vějíř různě velkých ikon. Působilo to amatérsky a nepřehledně.

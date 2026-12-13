@@ -23,6 +23,7 @@ import { PauseMenu } from './ui/menu'
 import { applyStaticText, t, type TextKey } from './ui/i18n/cs'
 import { loadSettings, saveSettings } from './core/settings'
 import { PostFX } from './core/post'
+import { createTwilightCube, createTwilightEnv } from './core/env'
 import { InteractSystem } from './game/interact/system'
 import { TarpGate } from './game/interact/tarp'
 import { Vendor } from './game/npc/vendor'
@@ -45,6 +46,14 @@ function distance2D(ax: number, az: number, bx: number, bz: number): number {
   const dx = ax - bx
   const dz = az - bz
   return Math.sqrt(dx * dx + dz * dz)
+}
+
+function isSoftwareRenderer(renderer: THREE.WebGLRenderer): boolean {
+  const gl = renderer.getContext()
+  const ext = gl.getExtension('WEBGL_debug_renderer_info')
+  if (!ext) return false
+  const name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+  return /swiftshader|software|llvmpipe|basic render/i.test(name)
 }
 
 async function main(): Promise<void> {
@@ -74,12 +83,28 @@ async function main(): Promise<void> {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMappingExposure = 1.02
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const physics = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 })
   const data = await loadLevel(LEVEL_URL)
   const level = new Level(data, physics, quality)
+
+  // Soumrakové IBL na high: PMREM na reálném GPU, cube mapa na softwarovém GL.
+  if (quality === 'high') {
+    try {
+      if (isSoftwareRenderer(renderer)) {
+        level.scene.environment = createTwilightCube(data.sky)
+        level.scene.environmentIntensity = 0.3
+      } else {
+        level.scene.environment = createTwilightEnv(renderer, data.sky)
+        level.scene.environmentIntensity = 0.26
+      }
+    } catch {
+      level.scene.environment = null
+      level.scene.environmentIntensity = 1
+    }
+  }
 
   const cat = new CatController(physics, level.spawn, level.spawn.yaw)
   const rig = new CameraRig(window.innerWidth / window.innerHeight)
@@ -99,8 +124,8 @@ async function main(): Promise<void> {
   level.scene.add(catRoot)
 
   // jemná výplň, ať je kočka čitelná v soumraku a nepřepálí se o nebe
-  const heroLight = new THREE.PointLight(0xfff1dc, 0.55, 4.2, 2)
-  heroLight.position.set(0, 0.8, 0.3)
+  const heroLight = new THREE.PointLight(0xffe8c8, 0.42, 3.8, 2)
+  heroLight.position.set(0, 0.75, 0.25)
   catRoot.add(heroLight)
 
   const input = new Input()
