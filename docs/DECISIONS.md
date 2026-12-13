@@ -2,12 +2,20 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
-## ADR-0015 — Realističtější pohyb kočky, město zůstává stylizované
+## ADR-0018 — Realističtější pohyb kočky, město zůstává stylizované
 **Datum:** 2026-12-13
 **Kontext:** Uživatel chce kočku realističtější. Mesh BlenderKit Ginger Cat už realistický je; rotace z procedurální kočky ale nechaly tlapky viset na IK ovladačích (`paw3`, `feet`) a nohy se k nim nenapojily. Ocas je v klidu rovná tyč. Samostatný krk, uši ani čelist rig nemá — hlava je `Bone.004`. Město má podle SPEC zůstat stylizovaný neon, ne fotoreal.
 **Rozhodnutí:** Realismus se týká jen těla a pohybu kočky. Klipy se pečou IK (`tools/ginger_ik.mjs`): fáze chůze, klusu a cvalu jsou kočičí, cíle jedou přes `paw_control_*` a `leg3_control_*`, řetězce se dopočítají tak, aby tlapka seděla na zemi a koleno se nelámalo naruby. Ocas v klipech zůstává v klidu; za běhu ho ginger rig nese v oblouku s dobíhající špičkou. `?cat=vuena` a `?cat=procedural` se nemění. Světla, post-processing ani level se nefotorealizují.
 **Důsledky:** Tlapky při došlapu drží zem a při švihu se zvednou. Ocas už není tyč. Hrudník a hlava jsou jedna kost, takže kývnutí hlavy je jen jemné. Délka kroku je omezená téměř nataženými končetinami rigu — nohy se nebudou úplně krýt s rychlostí 1–7 m/s.
 **Souvisí:** ADR-0014 (ocas jako runtime vrstva), ADR-0003 (žádné assety ze Stray).
+
+---
+
+## ADR-0015 — Dotykové ovládání: palcové zóny a ikony
+**Datum:** 2026-12-13
+**Kontext:** Čtyři textová tlačítka v řadě (Skok / Běh / Použít / Mňau) byla malá, popisky se praly s palcem a skok s interakcí ležely přes spodní hranu obrazu. Běh jako přidržení navíc blokoval pravý palec, který zároveň táhne kameru.
+**Rozhodnutí:** Levý dolní palec má plovoucí páčku a klidový kroužek, který ukazuje, kam ho položit. Zbytek obrazovky táhne kameru. Akce jsou vějíř ikon v pravém dolním rohu: velká šipka = skok (držet, kvůli variabilní výšce), rámeček = použít, blesk = běh jako přepínač, vlny = mňau. Viditelný text na tlačítkách není; čeština zůstává v `aria-label`. Klávesnice a gamepad se nemění. Vrstva je dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Palce mají oddělené zóny a střed obrazu zůstává volný. Běh se na dotyku zapíná klepnutím a drží, dokud se na blesk neklepne znovu. Shift na klávesnici je pořád přidržení. Nápověda u plachty a robota na dotyku neukazuje klávesu E.
 
 ---
 
