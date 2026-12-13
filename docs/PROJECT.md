@@ -91,7 +91,7 @@ flatpak run org.blender.Blender --background "$PWD/art/blender/cat.blend" \
 
 ### Model
 
-- 3 198 vertů, 6 materiálů, tabby pattern v `COLOR_0` (vertex colors místo textur).
+- 5 658 vertů, 6 materiálů, tabby pattern v `COLOR_0` (vertex colors místo textur).
 - Tělo je Catmull-Rom profil s eliptickým (superellipse) průřezem, tlapky mají prsty a polštářek, uši vnitřní plochu, oči svislou zornici.
 - Přední loket se láme dozadu, zadní koleno dopředu — IK pól se volí podle nohy.
 
@@ -126,7 +126,7 @@ root
 | `sit` | 1,60 s | sed s hlavou otáčející se do stran |
 | `scratch` | 1,00 s | škrábání pravou přední tlapou |
 
-Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou. Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod na chvíli potlačí. Frekvence cyklu roste s gaitem (1,05 → 2,0 → 3,3 Hz).
+Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou. Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod na chvíli potlačí. Frekvence cyklu roste s gaitem (1,35 → 2,35 → 3,8 Hz). Ocas je navíc pružný řetěz v runtime (reaguje na rychlost, zatáčení a vzduch) a hlava kompenzuje náklon těla, takže zůstává vodorovně.
 
 ## Fyzika a smyčka
 

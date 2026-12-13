@@ -2,13 +2,20 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0014 — Sekundární pohyb v runtime: ocas, hlava a náklon těla
+**Datum:** 2026-12-13
+**Kontext:** I s plynulým mícháním klipů vypadal ocas a hlava „přilepeně“ — klipy jsou jen 30fps pózy a neumí reagovat na zatáčení, zrychlení ani vzduch.
+**Rozhodnutí:** `CatAnimator` po `mixer.update` dopočítá sekundární vrstvu: ocas jako pružný řetěz 5 kostí (cílová vlna podle rychlosti + setrvačnost při zatáčení, ve vzduchu nahoru), hlava a krk kompenzují náklon těla, aby pohled zůstal vodorovný. Náklon těla v `main` je vyhlazený (`damp`) a zahrnuje i zrychlení, ne jen zatáčení.
+**Důsledky:** Pohyb působí organicky i při přechodech a v idle. Ocas už neanimují klipy (jejich vlny jsou vypnuté), takže nedochází k dvojímu pohybu; runtime vrstva je jediný zdroj.
+**Souvisí:** zhuštění meshe na 5 658 vertů (hladší silueta) a pomalejší kamera (`followLambda` 10, `yawLambda` 14).
+
 ---
 
 ## ADR-0013 — Animace: plynulé váhy pochodů a společná fáze
 **Datum:** 2026-12-13
 **Kontext:** Animátor přepínal klipy podle prahů, takže na hranici chůze/klusu kočka poposkakovala a nohy klouzaly. Skokové klipy (`jump_start`, `jump_land`) se vůbec nepoužívaly.
 **Rozhodnutí:** `idle`, `walk`, `trot`, `run` běží v `AnimationMixer`u současně. `gaitWeights(speed)` v `src/game/cat/gait.ts` dává plynulé váhy (součet 1), walk/trot/run sdílejí jednu fázi a frekvence roste s gaitem (1,05 → 2,0 → 3,3 Hz). Jednorázové akce (mňau, škrábnutí, skok, dopad) jdou přes overlay s fade obálkou; skok je napojený na `jumpCount` a `consumeLanding()` controlleru.
-**Důsledky:** Žádné přepínání ani pop mezi gaity, nohy zůstávají ve fázi. Kroky pro zvuk zůstávají vzdálenostní. Cena je míchání tří klipů pořád, ale profily jsou malé (3 198 vertů).
+**Důsledky:** Žádné přepínání ani pop mezi gaity, nohy zůstávají ve fázi. Kroky pro zvuk zůstávají vzdálenostní. Cena je míchání tří klipů pořád, ale profily jsou malé (5 658 vertů).
 
 ---
 
@@ -16,7 +23,7 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 **Datum:** 2026-12-13
 **Kontext:** Původní procedurální kočka byla hladká „buřtí“ silueta s tenkými nohami, tlapkami jako plackami a bez vzoru. Zadní koleno se v IK při delším kroku překlápělo (až 147°/frame).
 **Rozhodnutí:** Přepsat generátor: Catmull-Rom tělo se superellipse průřezem, hlava s lícními polštářky, zornicí a vnitřní plochou uší, tlapky s prsty a polštářkem, ocas s plynulým taperem. Tabby vzor se peče do `COLOR_0` (vertex colors), žádné textury. IK pól se volí podle nohy (+Y přední loket, −Y zadní koleno) a konec nohy se zúží, aby tlapky nepropadaly pod zem.
-**Důsledky:** 1 079 → 3 198 vertů, GLB 0,47 MB, vzor bez textur. Validace prochází (kontakt tlapek, smyčky, max 26°/frame). Look zůstává stylizovaný low-poly, ale silueta i obličej jsou čitelné.
+**Důsledky:** 1 079 → 5 658 vertů, GLB 0,61 MB, vzor bez textur. Validace prochází (kontakt tlapek, smyčky, max 26°/frame). Look zůstává stylizovaný low-poly, ale silueta i obličej jsou čitelné.
 
 ---
 

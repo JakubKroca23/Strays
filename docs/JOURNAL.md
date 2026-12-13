@@ -187,3 +187,11 @@
 **Další krok**
 - Mrkání (víčka), follow-through uší a jemnější ocas (víc kostí).
 - Doladit mix kroků a případně idle varianty (lehnutí, olizování).
+
+**Doladění (stejná session)**
+- Mesh zhuštěn na 5 658 vertů (26 stran těla, 22 hlavy, víc prstenců), silueta je hladká i bez subsurf (ten dělal z kočky plyšáka).
+- Ocas už neanimují klipy; v runtime ho vede pružný řetěz 5 kostí (rychlost, zatáčení, vzduch) s kritickým tlumením. Hlava a krk kompenzují náklon těla.
+- Náklon těla se vyhlazuje (`damp`) a přidává pitch ze zrychlení; kamera je měkčí (follow 10, yaw 14).
+- Frekvence pochodů 1,35 / 2,35 / 3,8 Hz, delší krok (walk 82/70, trot 100/88, run 112/99 mm) — méně klouzání, živější nohy.
+- Tabby paleta je teplejší (rezavohnědá), pruhy jemnější.
+- Validace: `validate_blend` OK (limit 28°/frame), `validate_glb` OK, 29 testů, hra bez chyb; ~25,5k trojúhelníků, 51–57 draw callů.
