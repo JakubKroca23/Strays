@@ -15,9 +15,19 @@ Pravidlo: každý asset má autora, licenci a místo použití. Nic z origináln
 
 ## Zvuk
 
+Vygenerováno v ElevenLabs Sound Effects v3 (`eleven_text_to_sound_v3`), flow `tixrLcqTWYXUslu5DvlZ`. Licence: výstup patří účtu, který ho vygeneroval, a smí se použít ve hře včetně komerčního užití podle [podmínek ElevenLabs](https://elevenlabs.io/terms). Není to CC0 a není to nic ze hry Stray. One-shoty mají špičku srovnanou na cca −10 dBFS (jen gain, bez nové generace), klik tišší, ambient zůstává podkres.
+
 | Asset | Soubor | Autor | Licence | Použití |
 |---|---|---|---|---|
-| — | — | — | — | zatím žádné, plán: CC0 z freesound / vlastní syntéza |
+| Mňau | `public/audio/meow.mp3` | ElevenLabs SFX v3 (`mTJW7qOzzEuGfENV6XFm`) | ElevenLabs, účet vlastníka | `AudioEngine.meow()` — Q, výhra |
+| Krok kámen | `public/audio/step-stone.mp3` | ElevenLabs SFX v3 (`KAKrnBLyZ6U6vR4u2UXm`) | ElevenLabs, účet vlastníka | `footstep` povrch `stone` |
+| Krok plech | `public/audio/step-metal.mp3` | ElevenLabs SFX v3 (`qXTfyT4yODsIWRbgPx9m`) | ElevenLabs, účet vlastníka | `footstep` povrch `metal` (checkpoint) |
+| Krok dřevo | `public/audio/step-wood.mp3` | ElevenLabs SFX v3 (`JWl3ko92NZNHtmoHHMDp`) | ElevenLabs, účet vlastníka | `footstep` povrch `wood` |
+| Dopad | `public/audio/land.mp3` | ElevenLabs SFX v3 (`rcLfag7JKZGTxNEB7rFa`) | ElevenLabs, účet vlastníka | `AudioEngine.land()` |
+| Drápky | `public/audio/scratch.mp3` | ElevenLabs SFX v3 (`kFk4n2A0Mzi7b3tMhoxX`) | ElevenLabs, účet vlastníka | `AudioEngine.scratch()` — plachta |
+| Posun bedny | `public/audio/box-push.mp3` | ElevenLabs SFX v3 (`eVK7GYmhVCvLCADT4WrB`) | ElevenLabs, účet vlastníka | `AudioEngine.pushBox()` — rozjezd dynamické bedny |
+| UI klik | `public/audio/ui-click.mp3` | ElevenLabs SFX v3 (`NzouFjtg97C56YDBcsqi`) | ElevenLabs, účet vlastníka | pauza: pokračovat, restart, nastavení, ovládání |
+| Ambient soumrak | `public/audio/ambient-dusk.mp3` | ElevenLabs SFX v3 (`g2tOEIeOtwYQGjsBZHUe`, `loop`) | ElevenLabs, účet vlastníka | smyčka po `AudioEngine.start()` |
 
 ## Fonty
 

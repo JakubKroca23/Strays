@@ -6,6 +6,8 @@ export interface MenuHandlers {
   onVolume(value: number): void
   onSensitivity(value: number): void
   onQuality(value: QualitySetting): void
+  /** Klik tlačítka v menu (ne tahání slideru). */
+  onClick?(): void
 }
 
 /**
@@ -37,10 +39,22 @@ export class PauseMenu {
 
     this.apply(settings)
 
-    requireEl('resume').addEventListener('click', () => this.handlers.onResume())
-    requireEl('restart').addEventListener('click', () => this.handlers.onRestart())
-    this.settingsButton.addEventListener('click', () => this.togglePanel(this.settingsPanel))
-    this.controlsButton.addEventListener('click', () => this.togglePanel(this.controlsPanel))
+    requireEl('resume').addEventListener('click', () => {
+      this.handlers.onClick?.()
+      this.handlers.onResume()
+    })
+    requireEl('restart').addEventListener('click', () => {
+      this.handlers.onClick?.()
+      this.handlers.onRestart()
+    })
+    this.settingsButton.addEventListener('click', () => {
+      this.handlers.onClick?.()
+      this.togglePanel(this.settingsPanel)
+    })
+    this.controlsButton.addEventListener('click', () => {
+      this.handlers.onClick?.()
+      this.togglePanel(this.controlsPanel)
+    })
     this.volume.addEventListener('input', () => {
       this.handlers.onVolume(Number(this.volume.value) / 100)
     })

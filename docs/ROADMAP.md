@@ -50,6 +50,6 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 ## M6 — Polish a QA
 - [x] optimalizace podle budgetu — sloučené statické meshe (194 → 55 draw callů), bundle 1,91 MB gzip
 - [x] mobil a dotyk
-- [x] finální zvuk a mix — procedurální ambient, vyvážené kroky/mňau/dialog
+- [x] finální zvuk a mix — klipy ElevenLabs (kroky, dopad, mňau, drápky, bedna, klik, ambient); hlasitost doladit poslechem
 - [x] QA checklist ze SPEC — `docs/QA.md` (automatizované položky zelené, ruční kontroly vyznačené)
 - [x] deploy (GitHub Pages přes Actions)

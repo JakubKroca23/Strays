@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as RAPIER from '@dimforge/rapier3d-compat'
 import { MeshBVH } from 'three-mesh-bvh'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { CRATE } from '../core/config'
 
 /** Deklarativní level: JSON popisuje krabice, props, světla a triggery. */
 
@@ -154,6 +155,25 @@ const MATERIALS: Record<string, MaterialDef> = {
 interface DynamicProp {
   mesh: THREE.Mesh
   body: RAPIER.RigidBody
+  px: number
+  py: number
+  pz: number
+  seen: boolean
+  moving: boolean
+  cooldown: number
+}
+
+/**
+ * Bedna právě přešla z klidu do pohybu. Čistá funkce kvůli testu bez fyziky.
+ * `movedSq` je čtverec posunu za snímek, `stepSq` práh z `CRATE.pushStep`.
+ */
+export function crateStartedMoving(
+  wasMoving: boolean,
+  movedSq: number,
+  cooldown: number,
+  stepSq: number,
+): boolean {
+  return !wasMoving && cooldown <= 0 && movedSq > stepSq
 }
 
 export class Level {
@@ -168,6 +188,8 @@ export class Level {
   private readonly colliderGeoms: THREE.BufferGeometry[] = []
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>()
   private readonly dynamics: DynamicProp[] = []
+  private pushEvents = 0
+  private readonly pushStepSq = CRATE.pushStep * CRATE.pushStep
 
   constructor(data: LevelData, private readonly world: RAPIER.World, quality: 'low' | 'high') {
     this.scene = new THREE.Scene()
@@ -536,18 +558,60 @@ export class Level {
         .setRestitution(0.02),
       body,
     )
-    this.dynamics.push({ mesh, body })
+    this.dynamics.push({
+      mesh,
+      body,
+      px: def.x,
+      py: y,
+      pz: def.z,
+      seen: false,
+      moving: false,
+      cooldown: 0,
+    })
   }
 
-  /** Srovná vizuál dynamických beden s fyzikou. Spící tělesa se přeskakují. */
-  updateDynamics(): void {
+  /**
+   * Srovná vizuál dynamických beden s fyzikou. Spící tělesa se přeskakují.
+   * Rozjezd bedny započítá `consumeCratePushes` — bez nových objektů ve smyčce.
+   */
+  updateDynamics(dt: number): void {
+    const stepSq = this.pushStepSq
     for (const item of this.dynamics) {
-      if (item.body.isSleeping()) continue
+      if (item.cooldown > 0) item.cooldown -= dt
+      if (item.body.isSleeping()) {
+        item.seen = true
+        item.moving = false
+        continue
+      }
       const t = item.body.translation()
-      const r = item.body.rotation()
+      const dx = t.x - item.px
+      const dy = t.y - item.py
+      const dz = t.z - item.pz
       item.mesh.position.set(t.x, t.y, t.z)
+      const r = item.body.rotation()
       item.mesh.quaternion.set(r.x, r.y, r.z, r.w)
+      const movedSq = dx * dx + dy * dy + dz * dz
+      item.px = t.x
+      item.py = t.y
+      item.pz = t.z
+      if (!item.seen) {
+        item.seen = true
+        item.moving = movedSq > stepSq
+        continue
+      }
+      if (crateStartedMoving(item.moving, movedSq, item.cooldown, stepSq)) {
+        this.pushEvents += 1
+        item.cooldown = CRATE.pushCooldown
+      }
+      item.moving = movedSq > stepSq
     }
+  }
+
+  /** Počet beden, které se od minula rozjely. Vynuluje čítač. */
+  consumeCratePushes(): number {
+    const n = this.pushEvents
+    this.pushEvents = 0
+    return n
   }
 
   /**

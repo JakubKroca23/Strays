@@ -28,7 +28,7 @@ Legenda: ✅ ověřeno, 🟡 ověřeno částečně / čeká na ruční kontrolu
 | Nastavení: hlasitost, citlivost, kvalita | ✅ | Uloží se do `strays.settings.v1`, citlivost se aplikuje hned, kvalita po restartu. |
 | Post-processing (bloom, SMAA) na `high` | ✅ | `post.active` true, screenshot s bloomem na neonu. |
 | Louže a mokrá dlažba | ✅ | 10 louží sloučených do jednoho meshe. |
-| Ambientní zvuk | 🟡 | Procedurální šum + tón města; hlasitost ověřena jen kódem, poslech ručně. |
+| Ambientní zvuk | 🟡 | Smyčka `ambient-dusk.mp3` (město na kraji za soumraku). Poslech v prohlížeči pořád ručně. |
 
 ## Výkon
 

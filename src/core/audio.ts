@@ -1,28 +1,42 @@
 /**
- * Procedurální zvuk. Žádné soubory — kroky, dopad a mňau se syntetizují
- * ve WebAudio, takže hra nemá žádné audio assety a váhu navíc.
+ * Přehrávání vygenerovaných klipů z `public/audio/`.
+ * Načtení a pool hlasů vzniknou v `start()` (gesto uživatele).
+ * `AudioBufferSourceNode` je v WebAudio jednorázový, takže se zakládá
+ * jen ve chvíli, kdy zvuk opravdu hraje — ne v každém snímku.
  */
 
-type Surface = 'stone' | 'metal' | 'wood'
+import { AUDIO } from './config'
 
-interface SurfaceProfile {
-  freq: number
-  q: number
-  decay: number
-  body: number
+export type Surface = 'stone' | 'metal' | 'wood'
+
+interface Voice {
+  gain: GainNode
+  src: AudioBufferSourceNode | null
 }
 
-const SURFACES: Record<Surface, SurfaceProfile> = {
-  stone: { freq: 1500, q: 0.7, decay: 0.09, body: 95 },
-  metal: { freq: 2600, q: 1.6, decay: 0.16, body: 150 },
-  wood: { freq: 900, q: 0.9, decay: 0.11, body: 120 },
+const STEP_URL: Record<Surface, string> = {
+  stone: 'audio/step-stone.mp3',
+  metal: 'audio/step-metal.mp3',
+  wood: 'audio/step-wood.mp3',
 }
 
 export class AudioEngine {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
-  private noise: AudioBuffer | null = null
   private volume = 0.8
+  private voiceCursor = 0
+  private readonly voices: Voice[] = []
+  private readonly steps: Record<Surface, AudioBuffer | null> = {
+    stone: null,
+    metal: null,
+    wood: null,
+  }
+  private meowBuf: AudioBuffer | null = null
+  private landBuf: AudioBuffer | null = null
+  private scratchBuf: AudioBuffer | null = null
+  private pushBuf: AudioBuffer | null = null
+  private clickBuf: AudioBuffer | null = null
+  private ambientSrc: AudioBufferSourceNode | null = null
 
   get ready(): boolean {
     return this.ctx !== null
@@ -43,61 +57,36 @@ export class AudioEngine {
     const master = ctx.createGain()
     master.gain.value = this.volume
     master.connect(ctx.destination)
-
-    // bílý šum pro kroky a dopady
-    const len = Math.floor(ctx.sampleRate * 0.5)
-    const buffer = ctx.createBuffer(1, len, ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1
-
     this.ctx = ctx
     this.master = master
-    this.noise = buffer
-    this.startAmbience(ctx, master)
+
+    for (let i = 0; i < AUDIO.voices; i++) {
+      const gain = ctx.createGain()
+      gain.connect(master)
+      this.voices.push({ gain, src: null })
+    }
+
+    const [meow, stone, metal, wood, land, scratch, push, click, ambient] = await Promise.all([
+      this.load(ctx, 'audio/meow.mp3'),
+      this.load(ctx, STEP_URL.stone),
+      this.load(ctx, STEP_URL.metal),
+      this.load(ctx, STEP_URL.wood),
+      this.load(ctx, 'audio/land.mp3'),
+      this.load(ctx, 'audio/scratch.mp3'),
+      this.load(ctx, 'audio/box-push.mp3'),
+      this.load(ctx, 'audio/ui-click.mp3'),
+      this.load(ctx, 'audio/ambient-dusk.mp3'),
+    ])
+    this.meowBuf = meow
+    this.steps.stone = stone
+    this.steps.metal = metal
+    this.steps.wood = wood
+    this.landBuf = land
+    this.scratchBuf = scratch
+    this.pushBuf = push
+    this.clickBuf = click
+    this.startAmbience(ambient)
     if (ctx.state === 'suspended') await ctx.resume()
-  }
-
-  /**
-   * Tichý podkres: hnědý šum (déšť/vítr) a nízký tón města.
-   * Drží atmosféru i ve chvíli, kdy kočka stojí.
-   */
-  private startAmbience(ctx: AudioContext, master: GainNode): void {
-    const seconds = 4
-    const len = Math.floor(ctx.sampleRate * seconds)
-    const ambience = ctx.createBuffer(1, len, ctx.sampleRate)
-    const data = ambience.getChannelData(0)
-    let value = 0
-    for (let i = 0; i < len; i++) {
-      value = value * 0.985 + (Math.random() * 2 - 1) * 0.015
-      data[i] = value * 5
-    }
-    // plynulý náběh a dojezd, aby smyčka necvakla
-    const fade = Math.floor(ctx.sampleRate * 0.3)
-    for (let i = 0; i < fade; i++) {
-      const k = i / fade
-      data[i] *= k
-      data[len - 1 - i] *= k
-    }
-
-    const source = ctx.createBufferSource()
-    source.buffer = ambience
-    source.loop = true
-    const lowpass = ctx.createBiquadFilter()
-    lowpass.type = 'lowpass'
-    lowpass.frequency.value = 420
-    lowpass.Q.value = 0.5
-    const gain = ctx.createGain()
-    gain.gain.value = 0.11
-    source.connect(lowpass).connect(gain).connect(master)
-    source.start()
-
-    const hum = ctx.createOscillator()
-    hum.type = 'sine'
-    hum.frequency.value = 52
-    const humGain = ctx.createGain()
-    humGain.gain.value = 0.008
-    hum.connect(humGain).connect(master)
-    hum.start()
   }
 
   setVolume(v: number): void {
@@ -106,152 +95,85 @@ export class AudioEngine {
   }
 
   footstep(intensity: number, surface: Surface = 'stone'): void {
-    const ctx = this.ctx
-    const master = this.master
-    if (!ctx || !master || !this.noise) return
-    const p = SURFACES[surface]
-    const t = ctx.currentTime
-    const vol = 0.05 + 0.13 * Math.min(1, intensity)
-
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.playbackRate.value = 0.9 + Math.random() * 0.25
-
-    const bp = ctx.createBiquadFilter()
-    bp.type = 'bandpass'
-    bp.frequency.value = p.freq * (0.85 + Math.random() * 0.3)
-    bp.Q.value = p.q
-
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.004)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + p.decay)
-
-    src.connect(bp).connect(g).connect(master)
-    src.start(t)
-    src.stop(t + p.decay + 0.05)
-
-    // tiché tělo kroku
-    const osc = ctx.createOscillator()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(p.body * (0.95 + Math.random() * 0.1), t)
-    osc.frequency.exponentialRampToValueAtTime(p.body * 0.6, t + 0.07)
-    const og = ctx.createGain()
-    og.gain.setValueAtTime(vol * 0.7, t)
-    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.08)
-    osc.connect(og).connect(master)
-    osc.start(t)
-    osc.stop(t + 0.1)
+    const k = 0.55 + 0.45 * Math.min(1, Math.max(0, intensity))
+    this.play(this.steps[surface], AUDIO.step[surface] * k, 0.96 + Math.random() * 0.08)
   }
 
   land(impact: number): void {
-    const ctx = this.ctx
-    const master = this.master
-    if (!ctx || !master || !this.noise) return
-    const t = ctx.currentTime
     const strength = Math.max(0.15, Math.min(1, impact))
-
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.playbackRate.value = 0.7
-    const lp = ctx.createBiquadFilter()
-    lp.type = 'lowpass'
-    lp.frequency.value = 700
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.22 * strength, t + 0.01)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
-    src.connect(lp).connect(g).connect(master)
-    src.start(t)
-    src.stop(t + 0.25)
-
-    const osc = ctx.createOscillator()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(110 * strength + 40, t)
-    osc.frequency.exponentialRampToValueAtTime(45, t + 0.18)
-    const og = ctx.createGain()
-    og.gain.setValueAtTime(0.25 * strength, t)
-    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.24)
-    osc.connect(og).connect(master)
-    osc.start(t)
-    osc.stop(t + 0.26)
+    this.play(this.landBuf, AUDIO.land * strength, 1.08 - strength * 0.16)
   }
 
   meow(): void {
-    const ctx = this.ctx
-    const master = this.master
-    if (!ctx || !master) return
-    const t = ctx.currentTime
-    const dur = 0.55
-
-    const osc = ctx.createOscillator()
-    osc.type = 'sawtooth'
-    osc.frequency.setValueAtTime(430, t)
-    osc.frequency.linearRampToValueAtTime(760, t + 0.16)
-    osc.frequency.exponentialRampToValueAtTime(500, t + dur)
-
-    const vib = ctx.createOscillator()
-    vib.frequency.value = 26
-    const vibGain = ctx.createGain()
-    vibGain.gain.value = 9
-    vib.connect(vibGain).connect(osc.frequency)
-
-    const f1 = ctx.createBiquadFilter()
-    f1.type = 'bandpass'
-    f1.frequency.value = 850
-    f1.Q.value = 5
-
-    const f2 = ctx.createBiquadFilter()
-    f2.type = 'bandpass'
-    f2.frequency.value = 2300
-    f2.Q.value = 7
-
-    const mix = ctx.createGain()
-    mix.gain.value = 0.5
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.13, t + 0.05)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-
-    osc.connect(f1).connect(mix)
-    osc.connect(f2).connect(mix)
-    mix.connect(g).connect(master)
-    osc.start(t)
-    vib.start(t)
-    osc.stop(t + dur + 0.05)
-    vib.stop(t + dur + 0.05)
+    this.play(this.meowBuf, AUDIO.meow, 1)
   }
 
-  /** Drápky po plachtě — krátký šum s filtrem stoupajícím nahoru. */
+  /** Drápky po plachtě. */
   scratch(): void {
-    const ctx = this.ctx
-    const master = this.master
-    if (!ctx || !master || !this.noise) return
-    const t = ctx.currentTime
-    const dur = 0.28
-
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.playbackRate.value = 1.4
-
-    const bp = ctx.createBiquadFilter()
-    bp.type = 'bandpass'
-    bp.frequency.setValueAtTime(900, t)
-    bp.frequency.exponentialRampToValueAtTime(3200, t + dur)
-    bp.Q.value = 3.5
-
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.14, t + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-
-    src.connect(bp).connect(g).connect(master)
-    src.start(t)
-    src.stop(t + dur + 0.02)
+    this.play(this.scratchBuf, AUDIO.scratch, 1)
   }
 
-  /** Krátké tiché "mf" při dopadu do vody/na plech — zatím nepoužité. */
+  /** Dřevěná bedna se rozjela. */
+  pushBox(): void {
+    this.play(this.pushBuf, AUDIO.push, 1)
+  }
+
+  /** Klik tlačítka v pauzovacím menu. */
+  click(): void {
+    this.play(this.clickBuf, AUDIO.click, 1)
+  }
+
   stopAll(): void {
     if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend()
+  }
+
+  private startAmbience(buffer: AudioBuffer | null): void {
+    const ctx = this.ctx
+    const master = this.master
+    if (!ctx || !master || !buffer || this.ambientSrc) return
+    const gain = ctx.createGain()
+    gain.gain.value = AUDIO.ambient
+    gain.connect(master)
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.loop = true
+    src.connect(gain)
+    src.start()
+    this.ambientSrc = src
+  }
+
+  private play(buffer: AudioBuffer | null, loudness: number, rate: number): void {
+    const ctx = this.ctx
+    const count = this.voices.length
+    if (!ctx || !buffer || count === 0) return
+    const voice = this.voices[this.voiceCursor]
+    this.voiceCursor += 1
+    if (this.voiceCursor >= count) this.voiceCursor = 0
+    const prev = voice.src
+    if (prev) {
+      try {
+        prev.stop()
+      } catch {
+        /* zdroj už dohrál */
+      }
+      prev.disconnect()
+    }
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.playbackRate.value = rate
+    voice.gain.gain.value = loudness
+    src.connect(voice.gain)
+    src.start()
+    voice.src = src
+  }
+
+  private async load(ctx: AudioContext, path: string): Promise<AudioBuffer | null> {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}${path}`)
+      if (!res.ok) return null
+      return await ctx.decodeAudioData(await res.arrayBuffer())
+    } catch {
+      return null
+    }
   }
 }
