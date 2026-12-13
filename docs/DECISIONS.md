@@ -2,6 +2,14 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0015 — Dotykové ovládání: palcové zóny a ikony
+**Datum:** 2026-12-13
+**Kontext:** Čtyři textová tlačítka v řadě (Skok / Běh / Použít / Mňau) byla malá, popisky se praly s palcem a skok s interakcí ležely přes spodní hranu obrazu. Běh jako přidržení navíc blokoval pravý palec, který zároveň táhne kameru.
+**Rozhodnutí:** Levý dolní palec má plovoucí páčku a klidový kroužek, který ukazuje, kam ho položit. Zbytek obrazovky táhne kameru. Akce jsou vějíř ikon v pravém dolním rohu: velká šipka = skok (držet, kvůli variabilní výšce), rámeček = použít, blesk = běh jako přepínač, vlny = mňau. Viditelný text na tlačítkách není; čeština zůstává v `aria-label`. Klávesnice a gamepad se nemění. Vrstva je dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Palce mají oddělené zóny a střed obrazu zůstává volný. Běh se na dotyku zapíná klepnutím a drží, dokud se na blesk neklepne znovu. Shift na klávesnici je pořád přidržení. Nápověda u plachty a robota na dotyku neukazuje klávesu E.
+
+---
+
 ## ADR-0014 — Sekundární pohyb v runtime: ocas, hlava a náklon těla
 **Datum:** 2026-12-13
 **Kontext:** I s plynulým mícháním klipů vypadal ocas a hlava „přilepeně“ — klipy jsou jen 30fps pózy a neumí reagovat na zatáčení, zrychlení ani vzduch.

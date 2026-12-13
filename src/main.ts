@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   if (data.tarp) {
     const tarpDef = data.tarp
     tarp = new TarpGate(physics, level.scene, tarpDef, {
-      prompt: t('prompt.tarp'),
+      prompt: t(touch ? 'prompt.tarp.touch' : 'prompt.tarp'),
       onScratch: () => {
         audio.scratch()
         animator?.playOnce('scratch', 0.7)
@@ -253,7 +253,7 @@ async function main(): Promise<void> {
     const vendor = new Vendor(def, {
       lines: [t('dialog.vendor.0'), t('dialog.vendor.1'), t('dialog.vendor.2')],
       hearLine: t('dialog.vendor.hear'),
-      prompt: t('prompt.vendor'),
+      prompt: t(touch ? 'prompt.vendor.touch' : 'prompt.vendor'),
       onLine: (text) => hud.showDialog(text),
     })
     level.scene.add(vendor.root)
