@@ -24,10 +24,11 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 - **Hotovo, když:** dá se 10 minut běhat po greyboxu a je to příjemné.
 
 ## M3 — Animace a juice
-- [x] blend strom (idle→walk→trot→run, air, land)
+- [x] blend strom (idle→walk→trot→run, air, land) — plynulé váhy + společná fáze
 - [x] footstep eventy a zvuky kroků
 - [x] landing squash, dust particles, camera shake
-- [x] procedurální ocas, uši, mrkání
+- [x] kočka 2.0: anatomie, tabby vertex colors, tlapky a uši
+- [~] procedurální ocas, uši, mrkání — ocas a uši ano, mrkání chybí
 - **Hotovo, když:** pohyb vypadá jako z traileru.
 
 ## M4 — Level a atmosféra

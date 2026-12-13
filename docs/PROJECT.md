@@ -70,15 +70,30 @@ npx vitest run       # testy
 
 ## Blender pipeline
 
-Blender 5.2 (flatpak, `org.blender.Blender`). Sandbox nevidí `/tmp` — skripty musí ležet v projektové složce.
+Blender 5.2 (flatpak, `org.blender.Blender`). Sandbox nevidí `/tmp`, skript musí ležet pod domovským adresářem. Cesty v Python skriptech se počítají z umístění souboru, takže fungují v každém worktree.
 
 ```bash
+# model + rig + 10 klipů
 flatpak run org.blender.Blender --background \
-  /home/jakub/github/Strays/art/blender/cat.blend \
-  --python /home/jakub/github/Strays/tools/blender/rig_cat.py
+  --python "$PWD/tools/blender/build_cat.py"
+
+# export do glb
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/export_cat.py"
+
+# validace (GLB i scény)
+node tools/blender/validate_glb.mjs
+flatpak run org.blender.Blender --background "$PWD/art/blender/cat.blend" \
+  --python "$PWD/tools/blender/validate_blend.py"
 ```
 
-`tools/blender/rig_cat.py` postaví armaturu, naváže skin a vygeneruje animace, `tools/blender/export_cat.py` exportuje `public/models/cat.glb`.
+`build_cat.py` generuje celou kočku parametricky (tělo, hlava, uši, tlapky, ocas) a váhy vznikají při generování, takže skin nejde rozhodit. `rig_cat.py` poskytuje `Poser` (FK + 2-kostní IK) a `bake_clip`.
+
+### Model
+
+- 3 198 vertů, 6 materiálů, tabby pattern v `COLOR_0` (vertex colors místo textur).
+- Tělo je Catmull-Rom profil s eliptickým (superellipse) průřezem, tlapky mají prsty a polštářek, uši vnitřní plochu, oči svislou zornici.
+- Přední loket se láme dozadu, zadní koleno dopředu — IK pól se volí podle nohy.
 
 ### Rig contract (neměnit bez aktualizace animátoru)
 
@@ -98,7 +113,20 @@ root
 
 ### Animace (názvy klipů v glb)
 
-`idle`, `walk`, `trot`, `run`, `jump_start`, `jump_air`, `jump_land`, `meow`, `sit`, `scratch`
+| klip | délka | poznámka |
+|---|---|---|
+| `idle` | 2,00 s | dýchání, přešlapování, cukání uší, pomalý ocas |
+| `walk` | 0,90 s | laterální sekvence (LH, LF, RH, RF), duty 0,62 |
+| `trot` | 0,62 s | diagonální páry, duty 0,45, krátká letová fáze |
+| `run` | 0,44 s | rotary cval, flexe hřbetu, letová fáze |
+| `jump_start` | 0,16 s | sbalení a odraz |
+| `jump_air` | 0,45 s | tuck → natažení na dopad, ocas vzhůru |
+| `jump_land` | 0,28 s | kontakt, nejhlubší sbalení, návrat |
+| `meow` | 0,80 s | hlava vzhůru, otevřená tlama, uši dozadu |
+| `sit` | 1,60 s | sed s hlavou otáčející se do stran |
+| `scratch` | 1,00 s | škrábání pravou přední tlapou |
+
+Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou. Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod na chvíli potlačí. Frekvence cyklu roste s gaitem (1,05 → 2,0 → 3,3 Hz).
 
 ## Fyzika a smyčka
 

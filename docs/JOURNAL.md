@@ -162,3 +162,28 @@
 
 **Oprava po nasazení**
 - Produkční build neobsahoval `levels/night-market.json` (Vite kopíruje jen `public/`), takže hra na Pages hlásila 404 a nešla spustit. Level přesunut do `public/levels/`, `LEVEL_URL` zůstává relativní. Ověřeno proti živému Pages.
+
+## 2026-12-13 — Session 4: kočka 2.0 a přirozený pohyb
+
+**Hotovo**
+- Model: přepsané tělo (Catmull-Rom + superellipse), hlava s lícními polštářky, zornicí a vnitřní plochou uší, tlapky s prsty a polštářkem, plynulý ocas. 3 198 vertů, 6 materiálů.
+- Tabby pattern v `COLOR_0` (vertex colors): světlé břicho, tmavý hřbet, pruhy na těle/noze/ocase, tmavá špička ocasu a tlapky. Žádné textury.
+- Animace: nové klipy s delším krokem, protiotáčením hrudníku, stabilizací hlavy, letovou fází klusu/cvalu, lepším sedem a skoky. Délky walk 0,9 / trot 0,62 / run 0,44 s.
+- Runtime: `CatAnimator` míchá idle/walk/trot/run plynule podle rychlosti (`gaitWeights`), sdílí fázi, používá overlay pro mňau/škrábnutí/skok/dopad. Skokové klipy jsou konečně napojené na controller.
+- Oprava IK: zadní koleno má pól −Y (dřív se překlápělo), konec nohy se zúžil, tlapky už nepropadají o 4,8 mm.
+- Testy: `tests/gait.test.ts` (5 testů), celkem 29.
+
+**Ověřeno**
+- `validate_blend.py`: tlapky na zemi, smyčky 0°, max skok 25,1°/frame. `validate_glb.mjs`: 27 kostí, `COLOR_0`, 10 klipů, 0,47 MB.
+- Hra: váhy pochodů sedí (trot 1 při 2,8 m/s, run 1 při 7 m/s), skok projde `jump_start` → `jump_air` → `jump_land`, 0 chyb v konzoli. Draw calls 51–57, ~15,5k trojúhelníků.
+- Screenshoty potvrdily tabby pruhy, uši s vnitřní plochou a čitelné tlapky.
+
+**Zjištění**
+- Materiály se musí přiřadit **před** `mesh.validate()`: ta odstraní 2 degenerované polygony a `zip(me.polygons, b.mats)` se pak posune — proto se růžová kůže z uší objevila na ramenou a kyčlích.
+- Blender preview vertex colors v EEVEE/Workbench ukazuje jen slabě; v GLB jsou `COLOR_0` správně a Three je zobrazí. Pro kontrolu barev je lepší hra než Workbench.
+- Zadní noha má opačný IK pól než přední; bez toho koleno přeskočí ~150° během švihu.
+- Tubus nohy končící v ose tlapky s poloměrem 16 mm propadá pod zem; zúžení na 9–10 mm a zvednutí tlapky to řeší.
+
+**Další krok**
+- Mrkání (víčka), follow-through uší a jemnější ocas (víc kostí).
+- Doladit mix kroků a případně idle varianty (lehnutí, olizování).

@@ -4,6 +4,22 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
 ---
 
+## ADR-0013 — Animace: plynulé váhy pochodů a společná fáze
+**Datum:** 2026-12-13
+**Kontext:** Animátor přepínal klipy podle prahů, takže na hranici chůze/klusu kočka poposkakovala a nohy klouzaly. Skokové klipy (`jump_start`, `jump_land`) se vůbec nepoužívaly.
+**Rozhodnutí:** `idle`, `walk`, `trot`, `run` běží v `AnimationMixer`u současně. `gaitWeights(speed)` v `src/game/cat/gait.ts` dává plynulé váhy (součet 1), walk/trot/run sdílejí jednu fázi a frekvence roste s gaitem (1,05 → 2,0 → 3,3 Hz). Jednorázové akce (mňau, škrábnutí, skok, dopad) jdou přes overlay s fade obálkou; skok je napojený na `jumpCount` a `consumeLanding()` controlleru.
+**Důsledky:** Žádné přepínání ani pop mezi gaity, nohy zůstávají ve fázi. Kroky pro zvuk zůstávají vzdálenostní. Cena je míchání tří klipů pořád, ale profily jsou malé (3 198 vertů).
+
+---
+
+## ADR-0012 — Kočka 2.0: anatomie z prstenců, vertex-color tabby a správný IK pól
+**Datum:** 2026-12-13
+**Kontext:** Původní procedurální kočka byla hladká „buřtí“ silueta s tenkými nohami, tlapkami jako plackami a bez vzoru. Zadní koleno se v IK při delším kroku překlápělo (až 147°/frame).
+**Rozhodnutí:** Přepsat generátor: Catmull-Rom tělo se superellipse průřezem, hlava s lícními polštářky, zornicí a vnitřní plochou uší, tlapky s prsty a polštářkem, ocas s plynulým taperem. Tabby vzor se peče do `COLOR_0` (vertex colors), žádné textury. IK pól se volí podle nohy (+Y přední loket, −Y zadní koleno) a konec nohy se zúží, aby tlapky nepropadaly pod zem.
+**Důsledky:** 1 079 → 3 198 vertů, GLB 0,47 MB, vzor bez textur. Validace prochází (kontakt tlapek, smyčky, max 26°/frame). Look zůstává stylizovaný low-poly, ale silueta i obličej jsou čitelné.
+
+---
+
 ## ADR-0011 — Veřejné repo a GitHub Pages, deploy přes Actions
 **Datum:** 2026-12-13
 **Kontext:** Hra je hotová a chce ji jít zahrát z odkazu. GitHub Pages na privátním repu vyžaduje placený plán; zdarma funguje jen pro veřejná repa.
