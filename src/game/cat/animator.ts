@@ -6,6 +6,9 @@ export type Locomotion = 'idle' | 'walk' | 'trot' | 'run' | 'air'
 const GAITS = ['idle', 'walk', 'trot', 'run'] as const
 const PHASED = ['walk', 'trot', 'run'] as const
 const TAU = Math.PI * 2
+const TAIL_STEP = 1 / 60
+/** Klidové prohnutí ocasu ginger rigu (lokální X = nahoru). Otazník, ne tyč. */
+const GINGER_TAIL_PITCH = [0.38, 0.28, 0.08, -0.1, -0.26] as const
 
 interface Overlay {
   action: THREE.AnimationAction
@@ -33,12 +36,18 @@ export class CatAnimator {
   private readonly weights: GaitWeights = { idle: 1, walk: 0, trot: 0, run: 0 }
   private readonly bones = new Map<string, THREE.Bone>()
   private readonly tail: THREE.Bone[] = []
+  private readonly tailRest: THREE.Quaternion[] = []
   private readonly tailYaw = [0, 0, 0, 0, 0]
   private readonly tailYawV = [0, 0, 0, 0, 0]
   private readonly tailPitch = [0, 0, 0, 0, 0]
   private readonly tailPitchV = [0, 0, 0, 0, 0]
   private head: THREE.Bone | null = null
   private neck: THREE.Bone | null = null
+  /** Ginger rig: tlapky jsou na IK ovladačích a ocas potřebuje větší oblouk. */
+  private readonly ginger: boolean
+  private readonly qSpin = new THREE.Quaternion()
+  private readonly axisX = new THREE.Vector3(1, 0, 0)
+  private readonly axisZ = new THREE.Vector3(0, 0, 1)
   private cycle = 0
   private airWeight = 0
   private wasAir = false
@@ -58,7 +67,10 @@ export class CatAnimator {
     for (let i = 1; i <= 5; i++) {
       const bone =
         this.bones.get(`tail_0${i}`) ?? this.bones.get(`Tail_${i}`) ?? this.bones.get(`tail${i}`)
-      if (bone) this.tail.push(bone)
+      if (bone) {
+        this.tail.push(bone)
+        this.tailRest.push(bone.quaternion.clone())
+      }
     }
     this.head =
       this.bones.get('head') ??
@@ -72,6 +84,7 @@ export class CatAnimator {
       this.bones.get('Bone.002') ??
       this.bones.get('Bone002') ??
       null
+    this.ginger = this.bones.has('paw1_L') && this.tail.length >= 5
 
     for (const name of GAITS) {
       const action = this.actions.get(name)
@@ -161,6 +174,7 @@ export class CatAnimator {
   /**
    * Sekundární pohyb, který klipy neumí: ocas jako pružný řetěz reagující
    * na rychlost, zatáčení a vzduch, plus stabilizace hlavy proti náklonu těla.
+   * Žádné alokace — rotace jdou přes předalokovaný kvaternion.
    */
   private applySecondary(
     dt: number,
@@ -169,6 +183,27 @@ export class CatAnimator {
     yawRate: number,
     bodyPitch: number,
     bodyRoll: number,
+  ): void {
+    if (this.ginger) this.applyGingerTail(dt, motion, speed, yawRate)
+    else this.applySoftTail(dt, motion, speed, yawRate)
+
+    // hlava / hrudník zůstává čitelný, i když se tělo naklání do zatáčky
+    if (this.head) {
+      this.spin(this.head, this.axisX, -bodyPitch * 0.5)
+      this.spin(this.head, this.axisZ, -bodyRoll * 0.7)
+    }
+    if (this.neck) {
+      this.spin(this.neck, this.axisX, -bodyPitch * 0.2)
+      this.spin(this.neck, this.axisZ, -bodyRoll * 0.25)
+    }
+  }
+
+  /** Vuena a procedurální kočka: jemná vlna, ocas už má klidový oblouk v meshi. */
+  private applySoftTail(
+    dt: number,
+    motion: Locomotion,
+    speed: number,
+    yawRate: number,
   ): void {
     const airborne = motion === 'air'
     const freq = 0.5 + Math.min(speed, 7) * 0.18
@@ -182,32 +217,86 @@ export class CatAnimator {
       const turn = -yawRate * 0.012 * (0.4 + i * 0.22)
       const targetYaw = waveYaw * ampYaw * (0.55 + i * 0.16) + turn
       const targetPitch =
-        wavePitch * ampPitch * (0.5 + i * 0.12) +
-        (airborne ? -0.14 : 0) +
-        Math.min(speed, 5) * 0.01
-
-      this.tailYawV[i] += (targetYaw - this.tailYaw[i]) * 90 * dt
-      this.tailYawV[i] *= Math.exp(-13 * dt)
-      this.tailYaw[i] += this.tailYawV[i] * dt
-
-      this.tailPitchV[i] += (targetPitch - this.tailPitch[i]) * 90 * dt
-      this.tailPitchV[i] *= Math.exp(-13 * dt)
-      this.tailPitch[i] += this.tailPitchV[i] * dt
-
-      const bone = this.tail[i]
-      bone.rotateZ(this.tailYaw[i])
-      bone.rotateX(this.tailPitch[i])
+        wavePitch * ampPitch * (0.5 + i * 0.12) + (airborne ? -0.14 : 0) + Math.min(speed, 5) * 0.01
+      this.trackTail(i, targetYaw, targetPitch, 90, 13, dt)
+      this.spin(this.tail[i], this.axisZ, this.tailYaw[i])
+      this.spin(this.tail[i], this.axisX, this.tailPitch[i])
     }
+  }
 
-    // hlava zůstává vodorovně, i když se tělo naklání do zatáčky nebo skoku
-    if (this.head) {
-      this.head.rotateX(-bodyPitch * 0.5)
-      this.head.rotateZ(-bodyRoll * 0.7)
+  /**
+   * Ginger ocas je v klidu rovná tyč. Runtime ho nese v oblouku a špička
+   * dobíhá za kyčlemi (měkčí pružina, zpoždění po kosti).
+   */
+  private applyGingerTail(dt: number, motion: Locomotion, speed: number, yawRate: number): void {
+    const airborne = motion === 'air'
+    const speedU = Math.min(speed, 7) / 7
+    const curl = airborne ? 0.35 : 1 - speedU * 0.4
+    const wag = airborne ? 0.06 : 0.1 + speedU * 0.34
+    const phaseBase = speed > 0.25 ? this.cycle : this.time * 0.35
+
+    for (let i = 0; i < this.tail.length; i++) {
+      const lag = i * 0.16
+      const phase = (phaseBase - lag) * TAU
+      const turn = -yawRate * 0.02 * (0.35 + i * 0.28)
+      const targetYaw = Math.sin(phase) * wag * (0.28 + i * 0.22) + turn
+      const base = GINGER_TAIL_PITCH[i] ?? 0
+      const targetPitch =
+        base * curl +
+        Math.cos(phase * 0.5) * wag * (0.08 + i * 0.05) +
+        (airborne ? -0.22 - i * 0.04 : 0)
+      const omega = 18 - i * 2.2
+      const zeta = 0.85 - i * 0.09
+      this.springTail(i, targetYaw, targetPitch, omega, zeta, dt)
+      // klipy ocas neklíčují, mixer ho neresetuje — bez klidové báze by se rotace sčítala
+      const rest = this.tailRest[i]
+      if (rest) this.tail[i].quaternion.copy(rest)
+      this.spin(this.tail[i], this.axisZ, this.tailYaw[i])
+      this.spin(this.tail[i], this.axisX, this.tailPitch[i])
     }
-    if (this.neck) {
-      this.neck.rotateX(-bodyPitch * 0.2)
-      this.neck.rotateZ(-bodyRoll * 0.25)
+  }
+
+  private trackTail(i: number, targetYaw: number, targetPitch: number, k: number, damp: number, dt: number): void {
+    this.tailYawV[i] += (targetYaw - this.tailYaw[i]) * k * dt
+    this.tailYawV[i] *= Math.exp(-damp * dt)
+    this.tailYaw[i] += this.tailYawV[i] * dt
+    this.tailPitchV[i] += (targetPitch - this.tailPitch[i]) * k * dt
+    this.tailPitchV[i] *= Math.exp(-damp * dt)
+    this.tailPitch[i] += this.tailPitchV[i] * dt
+  }
+
+  /** Podkroky 1/60, ať měkká špička při velkém dt nepřestřelí. */
+  private springTail(
+    i: number,
+    targetYaw: number,
+    targetPitch: number,
+    omega: number,
+    zeta: number,
+    dt: number,
+  ): void {
+    let left = dt
+    const w2 = omega * omega
+    const damp = 2 * zeta * omega
+    while (left > 1e-6) {
+      const h = left > TAIL_STEP ? TAIL_STEP : left
+      left -= h
+      const ay = (targetYaw - this.tailYaw[i]) * w2 - this.tailYawV[i] * damp
+      this.tailYawV[i] += ay * h
+      this.tailYaw[i] += this.tailYawV[i] * h
+      const ap = (targetPitch - this.tailPitch[i]) * w2 - this.tailPitchV[i] * damp
+      this.tailPitchV[i] += ap * h
+      this.tailPitch[i] += this.tailPitchV[i] * h
     }
+    if (this.tailYaw[i] > 1.1) this.tailYaw[i] = 1.1
+    else if (this.tailYaw[i] < -1.1) this.tailYaw[i] = -1.1
+    if (this.tailPitch[i] > 1.2) this.tailPitch[i] = 1.2
+    else if (this.tailPitch[i] < -1.1) this.tailPitch[i] = -1.1
+  }
+
+  private spin(bone: THREE.Bone, axis: THREE.Vector3, angle: number): void {
+    if (angle === 0) return
+    this.qSpin.setFromAxisAngle(axis, angle)
+    bone.quaternion.multiply(this.qSpin)
   }
 
   /** Počet kroků od posledního volání (0–3). */

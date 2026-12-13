@@ -9,8 +9,7 @@ Licence: BlenderKit Royalty Free (komerční použití; viz licenční stránky 
 
 Použití ve hře:
 1. stáhnout `.blend` přes BlenderKit (API klíč + `scene_uuid`) nebo použít GLB,
-2. `tools/blender/retarget_ginger.py` přenese procedurální klipy na tento rig,
-3. `tools/blender/export_ginger.py` vyexportuje `public/models/cat_ginger.glb`
-   (bez hair particles, 1K textury, 10 klipů).
+2. `tools/blender/export_ginger.py` vyexportuje mesh do `public/models/cat.glb`,
+3. `node tools/ginger_ik.mjs` do něj vpeče 10 IK klipů (foot controls).
 
 Výchozí kočka ve hře je tato; `?cat=vuena` a `?cat=procedural` jsou alternativy.

@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0015 — Realističtější pohyb kočky, město zůstává stylizované
+**Datum:** 2026-12-13
+**Kontext:** Uživatel chce kočku realističtější. Mesh BlenderKit Ginger Cat už realistický je; rotace z procedurální kočky ale nechaly tlapky viset na IK ovladačích (`paw3`, `feet`) a nohy se k nim nenapojily. Ocas je v klidu rovná tyč. Samostatný krk, uši ani čelist rig nemá — hlava je `Bone.004`. Město má podle SPEC zůstat stylizovaný neon, ne fotoreal.
+**Rozhodnutí:** Realismus se týká jen těla a pohybu kočky. Klipy se pečou IK (`tools/ginger_ik.mjs`): fáze chůze, klusu a cvalu jsou kočičí, cíle jedou přes `paw_control_*` a `leg3_control_*`, řetězce se dopočítají tak, aby tlapka seděla na zemi a koleno se nelámalo naruby. Ocas v klipech zůstává v klidu; za běhu ho ginger rig nese v oblouku s dobíhající špičkou. `?cat=vuena` a `?cat=procedural` se nemění. Světla, post-processing ani level se nefotorealizují.
+**Důsledky:** Tlapky při došlapu drží zem a při švihu se zvednou. Ocas už není tyč. Hrudník a hlava jsou jedna kost, takže kývnutí hlavy je jen jemné. Délka kroku je omezená téměř nataženými končetinami rigu — nohy se nebudou úplně krýt s rychlostí 1–7 m/s.
+**Souvisí:** ADR-0014 (ocas jako runtime vrstva), ADR-0003 (žádné assety ze Stray).
+
+---
+
 ## ADR-0014 — Sekundární pohyb v runtime: ocas, hlava a náklon těla
 **Datum:** 2026-12-13
 **Kontext:** I s plynulým mícháním klipů vypadal ocas a hlava „přilepeně“ — klipy jsou jen 30fps pózy a neumí reagovat na zatáčení, zrychlení ani vzduch.

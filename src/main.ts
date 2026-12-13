@@ -447,6 +447,8 @@ async function main(): Promise<void> {
     rig.pitch = Number.isFinite(p) ? p : rig.pitch
   }
   if (params.has('fwd')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+  if (params.has('walk')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ControlLeft' }))
+  if (params.has('sprint')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
 
   hud.setHint(t(touch ? 'hint.touch' : 'hint.keyboard'))
   loop.start()

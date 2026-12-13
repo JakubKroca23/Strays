@@ -2,20 +2,17 @@
 
 Výchozí kočka ve hře je **BlenderKit Ginger Cat (rigged with IK)**
 (`art/vendor/blenderkit`, autor Paweł Wałasiewicz, licence Royalty Free).
-Asset sám nemá animace; na jeho 32kostní rig retargetujeme našich 10 klipů.
+Asset sám nemá animace; 10 klipů peče `tools/ginger_ik.mjs` přes foot controls.
 
 ```bash
-# 1) retarget procedurálních klipů na ginger rig
-flatpak run org.blender.Blender --background \
-  --python "$PWD/tools/blender/retarget_ginger.py" -- \
-  "$PWD/art/import/ginger_cat.blend" "$PWD/public/models/cat_procedural.glb" \
-  "$PWD/art/import/ginger_animated.blend" \
-  idle walk trot run jump_start jump_air jump_land meow sit scratch
+# klipy: IK na foot controls, přepíše animace v už exportovaném GLB
+node tools/ginger_ik.mjs
 
-# 2) export do GLB (bez hair particles, subsurf 1, 1K textury)
+# export meshe z .blend (není v gitu) a potom znovu IK
 flatpak run org.blender.Blender --background \
   --python "$PWD/tools/blender/export_ginger.py" -- \
   "$PWD/art/import/ginger_animated.blend" "$PWD/public/models/cat.glb"
+node tools/ginger_ik.mjs
 ```
 
 Zdrojový `.blend` (81 MB) se necommituje; v `art/vendor/blenderkit` je GLB
