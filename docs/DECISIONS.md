@@ -2,11 +2,19 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
-## ADR-0015 — Level je venkovní okraj města
+## ADR-0019 — Level je venkovní okraj města
 **Datum:** 2026-12-13
 **Kontext:** Jakub chce prostředí venku, na okraji města, a realističtější než neonová ulička. Původní SPEC popisoval jeden noční trh (ulička, trh, střechy).
 **Rozhodnutí:** Jediný level je `public/levels/city-edge.json`: silnice ven z města, prázdná parcela a násep k domu. Nebe, mlha a světla jsou soumrak, v dálce záře města. Plachta, dynamické bedny, robot, checkpointy a cíl zůstávají, jen na nových místech. Uložený postup je `strays.progress.v2` (starý trh se nenačítá).
 **Důsledky:** SPEC, texty a cíle popisují cestu, parcelu a násep. Grafika zůstává nízkopolygonová a v limitu 60 fps / 150 draw callů / 300k trojúhelníků, bez ray tracingu.
+
+---
+
+## ADR-0015 — Dotykové ovládání: palcové zóny a ikony
+**Datum:** 2026-12-13
+**Kontext:** Čtyři textová tlačítka v řadě (Skok / Běh / Použít / Mňau) byla malá, popisky se praly s palcem a skok s interakcí ležely přes spodní hranu obrazu. Běh jako přidržení navíc blokoval pravý palec, který zároveň táhne kameru.
+**Rozhodnutí:** Levý dolní palec má plovoucí páčku a klidový kroužek, který ukazuje, kam ho položit. Zbytek obrazovky táhne kameru. Akce jsou vějíř ikon v pravém dolním rohu: velká šipka = skok (držet, kvůli variabilní výšce), rámeček = použít, blesk = běh jako přepínač, vlny = mňau. Viditelný text na tlačítkách není; čeština zůstává v `aria-label`. Klávesnice a gamepad se nemění. Vrstva je dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Palce mají oddělené zóny a střed obrazu zůstává volný. Běh se na dotyku zapíná klepnutím a drží, dokud se na blesk neklepne znovu. Shift na klávesnici je pořád přidržení. Nápověda u plachty a robota na dotyku neukazuje klávesu E.
 
 ---
 

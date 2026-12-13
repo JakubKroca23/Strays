@@ -12,7 +12,7 @@ export const cs = {
   'title.hint': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
 
   'hint.keyboard': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
-  'hint.touch': 'joystick vlevo · kamerou táhni vpravo · Skok / Běh / Použít / Mňau',
+  'hint.touch': 'páčka vlevo · táhni kamerou',
 
   'pause.title': 'Pauza',
   'pause.resume': 'Pokračovat',
@@ -31,6 +31,8 @@ export const cs = {
     'WASD / šipky pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze · E interakce · Q mňau · Esc pauza',
   'controls.gamepad':
     'Levá páčka pohyb · pravá páčka kamera · A skok · RT běh · X interakce · B mňau · Start pauza',
+  'controls.touch':
+    'Páčka vlevo dole pohyb · táhnutí jinde kamera · šipka skok (držet) · blesk běh (přepínač) · rámeček použít · vlny mňau',
 
   'win.title': 'Domov',
   'win.time': 'Cesta domů trvala {time}',
@@ -41,7 +43,9 @@ export const cs = {
   'objective.rise': 'Přeskoč mezery k domu',
 
   'prompt.tarp': 'E — rozškrábat plachtu',
+  'prompt.tarp.touch': 'rozškrábat plachtu',
   'prompt.vendor': 'E — promluvit',
+  'prompt.vendor.touch': 'promluvit',
 
   'dialog.vendor.0': 'Mňau? Tak ty jsi ta kočka z cesty.',
   'dialog.vendor.1': 'Tvůj člověk šel dál, k domu se světlem. Nejdřív odstrč bedny na parcele.',

@@ -195,6 +195,7 @@ body {
 }
 
 /* --- dotykové ovládání -------------------------------------------------- */
+/* Barvy jen z palety v :root (stejné hodnoty jako COLORS v config.ts). */
 
 body {
   overscroll-behavior: none;
@@ -204,13 +205,25 @@ body {
   touch-action: none;
 }
 
+.touch-mode #game {
+  cursor: default;
+}
+
 .touch {
+  --edge: max(16px, env(safe-area-inset-right, 0px));
+  --floor: max(18px, env(safe-area-inset-bottom, 0px));
+  --jump: 86px;
+  --use: 64px;
+  --run: 56px;
+  --call: 50px;
+  --gap: 14px;
   position: fixed;
   inset: 0;
   z-index: 30;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   visibility: hidden;
 }
 
@@ -218,118 +231,233 @@ body.playing .touch {
   visibility: visible;
 }
 
-.touch-move {
+.touch-look {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 50%;
-  height: 100%;
+  inset: 0;
+  z-index: 1;
   pointer-events: auto;
   touch-action: none;
 }
 
+.touch-move {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 50%;
+  height: 68%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-anchor {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left, 0px));
+  bottom: var(--floor);
+  z-index: 3;
+  width: var(--touch-base, 148px);
+  height: var(--touch-base, 148px);
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in srgb, var(--neon) 42%, transparent);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--neon) 22%, transparent) 0 7px,
+    transparent 8px
+  );
+  opacity: 0.9;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.touch.stick-on .touch-anchor {
+  opacity: 0;
+}
+
 .touch-base {
   position: fixed;
-  width: 132px;
-  height: 132px;
-  margin: -66px 0 0 -66px;
+  z-index: 4;
+  width: var(--touch-base, 148px);
+  height: var(--touch-base, 148px);
+  margin-left: calc(var(--touch-base, 148px) / -2);
+  margin-top: calc(var(--touch-base, 148px) / -2);
   border-radius: 50%;
-  border: 1px solid rgba(71, 242, 208, 0.35);
-  background: rgba(8, 7, 15, 0.3);
+  border: 1.5px solid color-mix(in srgb, var(--neon) 58%, transparent);
+  background: color-mix(in srgb, var(--bg) 48%, transparent);
+  box-shadow:
+    inset 0 0 0 10px color-mix(in srgb, var(--neon) 7%, transparent),
+    0 10px 28px rgba(0, 0, 0, 0.32);
   opacity: 0;
-  transition: opacity 0.12s ease;
-  z-index: 2;
   pointer-events: none;
+  transition: opacity 0.1s ease;
 }
 
 .touch-base.visible {
   opacity: 1;
+  animation: touch-stick-in 0.12s ease;
+}
+
+@keyframes touch-stick-in {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .touch-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 56px;
-  height: 56px;
+  width: var(--touch-knob, 62px);
+  height: var(--touch-knob, 62px);
   border-radius: 50%;
-  background: rgba(71, 242, 208, 0.22);
-  border: 1px solid rgba(71, 242, 208, 0.55);
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--ink) 78%, var(--neon)),
+    color-mix(in srgb, var(--neon) 70%, transparent) 68%
+  );
+  border: 1.5px solid color-mix(in srgb, var(--neon) 80%, var(--ink));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%);
   will-change: transform;
 }
 
-.touch-look {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  pointer-events: auto;
-  touch-action: none;
-}
-
 .touch-buttons {
   position: absolute;
-  right: 18px;
-  bottom: 26px;
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
 }
 
 .touch-btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
   pointer-events: auto;
   touch-action: none;
-  width: 60px;
-  height: 60px;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
   border-radius: 50%;
-  border: 1px solid rgba(71, 242, 208, 0.4);
-  background: rgba(8, 7, 15, 0.5);
+  border: 1.5px solid color-mix(in srgb, var(--neon) 52%, transparent);
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
   color: var(--ink);
-  font: inherit;
-  font-size: 0.58rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition: background 0.12s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    background 0.08s ease,
+    box-shadow 0.08s ease;
+}
+
+.touch-btn svg {
+  width: 46%;
+  height: 46%;
+  display: block;
+  pointer-events: none;
+}
+
+.touch-btn:focus-visible {
+  outline: 2px solid var(--neon);
+  outline-offset: 3px;
 }
 
 .touch-btn-jump {
-  width: 76px;
-  height: 76px;
-  border-color: rgba(176, 108, 255, 0.55);
+  width: var(--jump);
+  height: var(--jump);
+  right: var(--edge);
+  bottom: var(--floor);
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--neon-2) 78%, transparent);
+}
+
+.touch-btn-jump svg {
+  width: 44%;
+  height: 44%;
+}
+
+.touch-btn-interact {
+  width: var(--use);
+  height: var(--use);
+  right: calc(var(--edge) + var(--jump) + var(--gap));
+  bottom: var(--floor);
+}
+
+.touch-btn-sprint {
+  width: var(--run);
+  height: var(--run);
+  right: calc(var(--edge) + (var(--jump) - var(--run)) / 2);
+  bottom: calc(var(--floor) + var(--jump) + var(--gap));
+}
+
+.touch-btn-sprint svg {
+  width: 42%;
+  height: 42%;
+}
+
+.touch-btn-meow {
+  width: var(--call);
+  height: var(--call);
+  right: calc(var(--edge) + var(--jump) + var(--gap) + (var(--use) - var(--call)) / 2);
+  bottom: calc(var(--floor) + var(--use) + var(--gap));
+}
+
+.touch-btn-meow svg {
+  width: 58%;
+  height: 58%;
 }
 
 .touch-btn.active {
-  background: rgba(71, 242, 208, 0.28);
+  background: color-mix(in srgb, var(--neon) 40%, transparent);
+  transform: scale(0.94);
+}
+
+.touch-btn-jump.active {
+  background: color-mix(in srgb, var(--neon-2) 50%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--neon-2) 48%, transparent);
+}
+
+.touch-btn-sprint.active {
+  background: color-mix(in srgb, var(--neon) 50%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 46%, transparent);
 }
 
 .touch-mode #hint {
+  top: 4.15rem;
+  left: 50%;
+  right: auto;
   bottom: auto;
-  top: 4.4rem;
-  right: 1rem;
-  max-width: 55vw;
-  text-align: right;
-  font-size: 0.55rem;
-  line-height: 1.5;
+  transform: translateX(-50%);
+  max-width: min(20rem, 78vw);
+  text-align: center;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
 }
 
-@media (max-width: 430px) {
-  .touch-btn {
-    width: 52px;
-    height: 52px;
-    font-size: 0.52rem;
-  }
+.touch-mode #objective {
+  max-width: min(68vw, 22rem);
+  text-align: center;
+}
 
-  .touch-btn-jump {
-    width: 64px;
-    height: 64px;
-  }
+.touch-mode #prompt {
+  bottom: max(32%, 170px);
+}
 
-  .touch-buttons {
-    gap: 7px;
-    right: 12px;
-    bottom: 18px;
+.touch-mode #dialog {
+  bottom: max(40%, 220px);
+}
+
+@media (max-height: 450px) {
+  .touch {
+    --jump: 74px;
+    --use: 56px;
+    --run: 48px;
+    --call: 44px;
+    --gap: 10px;
+    --floor: max(10px, env(safe-area-inset-bottom, 0px));
+    --edge: max(12px, env(safe-area-inset-right, 0px));
   }
 }
 
@@ -495,6 +623,7 @@ body.playing .touch {
 
 #controls-panel p {
   margin: 0;
+  max-width: min(36rem, 88vw);
 }
 
 #pause-btn {
@@ -522,9 +651,9 @@ body.playing .touch {
 }
 
 .touch-mode #pause-btn {
-  top: auto;
-  bottom: 1rem;
-  right: 1rem;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: auto;
 }
 
 @keyframes fadeIn {
