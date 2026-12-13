@@ -73,7 +73,7 @@ Kroky podle povrchu (asfalt, hlína, plech, dřevo), meow, dopad, okolí (vítr,
 
 ## UI
 
-Minimalistické. Titulky, aktuální cíl, kontextová nápověda interakce. Menu: hrát, nastavení (hlasitost, kvalita, citlivost), ovládání, autoři.
+Minimalistické. Titulní obrazovka: jen logo Strays nahoře a tlačítko Hrát; kočka stojí čelem ke kameře. Ve hře míří k −Z. Během hry: aktuální cíl a kontextová nápověda interakce. Pauza: pokračovat, nastavení (hlasitost, kvalita, citlivost), ovládání, začít znovu.
 
 ## Jazyk
 

@@ -268,6 +268,33 @@
 **Další krok**
 - Poslechnout mix ve hře (kámen vs. plech, hlasitost ambientu pod kroky).
 
+## 2026-12-13 — Session 9: titulka
+
+**Hotovo**
+- Titulka ukazuje jen logo Strays nahoře a tlačítko Hrát. Podtitul a nápověda ovládání jsou pryč.
+- Dokud visí titulka, držák modelu má yaw +π a kamera stojí 1,4 m před čumákem. Po Hrát se vrací gameplay směr (−Z) i herní rig. Pauza, nastavení a HUD beze změny.
+
+**Ověřeno**
+- Headless Chrome bez `autoplay`: logo nahoře, Hrát dole, kočka čelem do kamery. S `?autoplay=1` je držák zase na π/2 a kamera v herní vzdálenosti za zády.
+
+## 2026-12-13 — Session 10: realističtější pohyb ginger kočky
+
+**Proč**
+- Mesh už je realistický. Rotace z procedurální kočky nechaly tlapky (`paw3`, `feet`) na IK ovladačích a nohy se k nim nenapojily. Ocas v klidu míří rovně dozadu. Město zůstává stylizovaný neon.
+
+**Hotovo**
+- `tools/ginger_ik.mjs` přepíše 10 klipů v `public/models/cat.glb`. Chůze je laterální sekvence, klus diagonála, běh rotary cval. Cíle jedou přes `paw_control_*` a `leg3_control_*`, řetězec se dopočítá IK, koleno má strop, ať se noha nesloží do břicha.
+- Runtime ocas ginger rigu je oblouk se špičkou, která dobíhá za kyčlemi. Vuena a procedurální kočka mají původní jemnou vlnu.
+- `?walk=1` a `?sprint=1` pro screenshoty chůze a cvalu. Test `tests/ginger-clips.test.ts`.
+
+**Zjištění**
+- Přední noha je v klidu skoro natažená (dosah ~14 cm). Delší krok by tlapku utrhlo od lopatky, takže krok je krátký a při 1–7 m/s pořád klouže.
+- `Bone.004` váží většinu hrudníku i hlavu. Samostatné uši, čelist ani krk rig nemá, tak se nepřidávaly.
+- Ocas v klipech zůstává v klidu; křivku dělá až runtime pružina. Klipy ho neklíčují, takže mixer kvaternion neresetuje — ginger vrstva každý snímek vrátí kost na klid a teprve pak přidá oblouk.
+
+**Další krok**
+- Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
+
 ## 2026-12-13 — Session 11: venkovní okraj města
 
 **Hotovo**

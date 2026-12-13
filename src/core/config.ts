@@ -57,6 +57,16 @@ export const CAT = {
   ledgeGrab: 0.6,
 } as const
 
+/** Jen titulní obrazovka. Ve hře se yaw kočky ani rig kamery nemění. */
+export const TITLE = {
+  /** Přídavný yaw držáku modelu, dokud visí titulka: čumák míří ke kameře. */
+  faceCameraYaw: Math.PI,
+  /** Kamera titulky stojí před čumákem, ne v herní vzdálenosti za zády. */
+  cameraDistance: 1.4,
+  cameraHeight: 0.38,
+  lookHeight: 0.16,
+} as const
+
 export const CAMERA = {
   distance: 2.1,
   height: 0.34,

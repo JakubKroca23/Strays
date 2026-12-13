@@ -1,4 +1,10 @@
-"""Retarget procedurálních klipů na realistickou BlenderKit kočku.
+"""Starší retarget rotací. Klipy ve hře už peče tools/ginger_ik.mjs.
+
+Rotace nechaly paw3/feet na IK ovladačích a nohy se k tlapkám nenapojily.
+Necháváme skript jako postup, když je po ruce ginger .blend; do GLB se
+z něj samo nic nezapíše.
+
+Retarget procedurálních klipů na realistickou BlenderKit kočku.
 
 Cíl: Ginger Cat (rigged with IK), zdroj: náš procedurální cat_procedural.glb.
 Kopíruje světové rotace na deform kosti, tlapky drží na zemi ground lockem.

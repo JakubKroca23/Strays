@@ -73,9 +73,9 @@ npx vitest run       # testy
 Výchozí kočka je realistická **Ginger Cat (rigged with IK)** z BlenderKit
 (`art/vendor/blenderkit`, autor Paweł Wałasiewicz, licence Royalty Free):
 32 kostí, 12 815 vertů / 24 736 trojúhelníků, 1K textury, 10 klipů.
-Asset sám nemá animace — klipy jsou retargetované z naší procedurální kočky
-(`retarget_ginger.py`) a exportované bez hair particles (`export_ginger.py`).
-Vypadá nejblíž Stray, ale pohyb je retarget, ne ruční animace.
+Asset sám nemá animace. Mesh exportuje `export_ginger.py` (bez hair particles).
+Klipy ve hře peče `tools/ginger_ik.mjs`: IK na foot controls, ne kopie rotací.
+Pohyb je dopočítaný, ne ruční animace.
 
 Alternativy: `?cat=vuena` (ručně animovaná CC0 chibi kočka, 19 kostí,
 mrkání) a `?cat=procedural` (naše 27kostní tabby s vertex colors).
@@ -87,14 +87,14 @@ Všechny používají stejný controller i `CatAnimator`; ten umí názvy kostí
 Blender 5.2 (flatpak, `org.blender.Blender`). Sandbox nevidí `/tmp`, skript musí ležet pod domovským adresářem. Cesty v Python skriptech se počítají z umístění souboru, takže fungují v každém worktree.
 
 ```bash
-# výchozí kočka: retarget procedurálních klipů na BlenderKit rig + export
-flatpak run org.blender.Blender --background \
-  --python "$PWD/tools/blender/retarget_ginger.py" -- \
-  "$PWD/art/import/ginger_cat.blend" "$PWD/public/models/cat_procedural.glb" \
-  "$PWD/art/import/ginger_animated.blend" idle walk trot run jump_start jump_air jump_land meow sit scratch
+# výchozí kočka: IK klipy do už vyexportovaného GLB (mesh se nemění)
+node tools/ginger_ik.mjs
+
+# jen když se znovu exportuje mesh z .blend (81 MB, není v gitu)
 flatpak run org.blender.Blender --background \
   --python "$PWD/tools/blender/export_ginger.py" -- \
   "$PWD/art/import/ginger_animated.blend" "$PWD/public/models/cat.glb"
+node tools/ginger_ik.mjs
 
 # alternativa Vuena (LOD0, přejmenované klipy, rozdělený skok)
 flatpak run org.blender.Blender --background \
@@ -127,8 +127,8 @@ parametricky a váhy vznikají při generování. `rig_cat.py` poskytuje `Poser`
 - 32 kostí, 12 815 vertů, 24 736 trojúhelníků, 1K textury, 5,8 MB.
 - Bez hair particles (do GLB se neexportují), subsurf level 1.
 - Chybí samostatný krk/head/ear/jaw — hlava je `Bone004`.
-- Klipy: retarget našich `idle`, `walk`, `trot`, `run`, `jump_*`, `meow`,
-  `sit`, `scratch`; ground lock drží tlapky na zemi.
+- Klipy: IK bake (`tools/ginger_ik.mjs`) na `paw_control_*` / `leg3_control_*`.
+  Došlap drží tlapku u země, švih ji zvedne. Ocas v klipech je v klidu.
 
 **Alternativa Vuena**
 - 19 kostí, 4 226 vertů, 7 188 trojúhelníků, 2K textury, mrkání (`Lids`).
@@ -175,8 +175,11 @@ plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechn
 tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou.
 Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod
 na chvíli potlačí. Frekvence cyklu roste s gaitem (1,35 → 1,9 → 2,8 Hz).
-Ocas je pružný řetěz v runtime (2 nebo 5 kostí podle modelu) a hlava kompenzuje
-náklon těla, takže zůstává vodorovně.
+Ocas je pružný řetěz v runtime (2 nebo 5 kostí podle modelu). U ginger rigu
+je klidový tvar oblouk se špičkou, která dobíhá; Vuena a procedurální kočka
+mají jemnější vlnu, protože jejich ocas už v meshi zahnutý je. Hlava kompenzuje
+náklon těla. Ginger nemá samostatný krk, uši ani čelist — `Bone.004` je hrudník
+i hlava, takže kývnutí zůstává malé.
 
 ## Fyzika a smyčka
 
@@ -208,7 +211,7 @@ náklon těla, takže zůstává vodorovně.
 - `?quality=low|high` vynutí kvalitu (před uloženým nastavením i odhadem z GPU).
 - `?nopost=1` vypne post-processing i na `high` (srovnání a měření).
 - `?autoplay=1` spustí hru bez titulní obrazovky (pro screenshoty a testy).
-- `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W, `?pos=<x>,<z>` postaví kočku (volitelně `x,z,y`). Slouží k reprodukovatelným screenshotům.
+- `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W, `?walk=1` drží Ctrl (chůze), `?sprint=1` drží Shift (cval), `?pos=<x>,<z>` postaví kočku (volitelně `x,z,y`). Slouží k reprodukovatelným screenshotům.
 - `window.__strays` v DEV zpřístupní scénu, hráče, audio, interakce, menu a nastavení pro konzoli.
 
 ## Kvalitativní tiery

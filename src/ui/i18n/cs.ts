@@ -8,9 +8,6 @@ export const cs = {
   'common.play': 'Hrát',
   'common.playAgain': 'Hrát znovu',
 
-  'title.sub': 'okraj města, jedna kočka',
-  'title.hint': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
-
   'hint.keyboard': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
   'hint.touch': 'páčka vlevo · táhni kamerou',
 
