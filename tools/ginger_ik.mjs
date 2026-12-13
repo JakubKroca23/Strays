@@ -181,7 +181,7 @@ async function main() {
   ]
   specs[3].lens = [dist('leg1_R', 'leg2_R'), dist('leg2_R', 'leg3_R'), dist('leg3_R', 'feet_R')]
 
-  const PLANT = 0.007
+  const PLANT = 0.006
   const qA = new THREE.Quaternion()
   const qB = new THREE.Quaternion()
   const qC = new THREE.Quaternion()
@@ -189,6 +189,7 @@ async function main() {
   const euler = new THREE.Euler(0, 0, 0, 'XYZ')
   const head = new THREE.Vector3()
   const dir = new THREE.Vector3()
+  const tmp = new THREE.Vector3()
 
   function resetPose() {
     for (const [name, bone] of bones) {
@@ -236,30 +237,52 @@ async function main() {
   }
 
   /**
+   * Posune kořen nohy ve světě po +X (protrakce / retrakce), aby krok
+   * přesáhl čistý IK dosah téměř natažené končetiny.
+   */
+  function slideRoot(spec, worldDx) {
+    const bone = bones.get(spec.chain[0])
+    bone.position.copy(restPos.get(bone.name))
+    if (Math.abs(worldDx) < 1e-6) {
+      bone.updateWorldMatrix(true, false)
+      return
+    }
+    bone.parent.updateWorldMatrix(true, false)
+    bone.updateWorldMatrix(false, false)
+    bone.getWorldPosition(tmp)
+    tmp.x += worldDx
+    bone.position.copy(bone.parent.worldToLocal(tmp.clone()))
+    bone.updateWorldMatrix(false, false)
+  }
+
+  /**
    * @param {object} spec
    * @param {number} along posun vůči kloubu po +X (vpřed v modelu)
    * @param {number} y světová výška tlapky
    * @param {number} lift 0..1, ohne nárt při švihu
+   * @param {number} [plantHold] 1 = pevný došlap (tlapka rovně), 0 = švih
    */
-  function plantLeg(spec, along, y, lift) {
+  function plantLeg(spec, along, y, lift, plantHold = 1 - lift) {
     const joint = bones.get(spec.chain[0])
     joint.updateWorldMatrix(true, false)
     const origin = joint.getWorldPosition(new THREE.Vector3())
     const side = spec.side
-    const paw = new THREE.Vector3(origin.x + along, y, origin.z + side * 0.0)
+    const paw = new THREE.Vector3(origin.x + along, y, origin.z)
     // šířka postoje zůstává z klidové pózy (kloub už ji nese)
     const restTip = worldOfRest(spec.tip)
     const restJoint = worldOfRest(spec.chain[0])
     paw.z = origin.z + (restTip.z - restJoint.z)
 
     const pole = spec.front
-      ? new THREE.Vector3(-1, 0.15, side * 0.35)
-      : new THREE.Vector3(1, 0.2, side * 0.3)
+      ? new THREE.Vector3(-1, 0.2, side * 0.4)
+      : new THREE.Vector3(1, 0.25, side * 0.35)
     pole.normalize()
 
     if (spec.front) {
       const [l1, l2] = spec.lens
-      const goal = clampReach(origin, paw, (l1 + l2) * 0.985, Math.max(0.078, Math.abs(l1 - l2) + 0.004))
+      const maxLen = (l1 + l2) * 0.992
+      const minLen = Math.max(0.06, Math.abs(l1 - l2) + 0.004)
+      const goal = clampReach(origin, paw, maxLen, minLen)
       const knee = solve2(origin, goal, l1, l2, pole)
       aim(bones.get(spec.chain[0]), knee)
       aim(bones.get(spec.chain[1]), goal)
@@ -268,10 +291,16 @@ async function main() {
     }
 
     const [l1, l2, l3] = spec.lens
-    const ang = 0.28 + 0.32 * lift
-    const footDir = new THREE.Vector3(Math.sin(ang), -Math.cos(ang), side * 0.02 * lift).normalize()
+    // došlap: plochá tlapka; švih: nárt se ohne a zvedne
+    const ang = 0.12 * plantHold + (0.38 + 0.4 * lift) * (1 - plantHold)
+    const footDir = new THREE.Vector3(Math.sin(ang), -Math.cos(ang), side * 0.025 * lift).normalize()
     const ankleWanted = paw.clone().sub(footDir.clone().multiplyScalar(l3))
-    const ankle = clampReach(origin, ankleWanted, (l1 + l2) * 0.985, Math.max(0.07, Math.abs(l1 - l2) + 0.003))
+    const ankle = clampReach(
+      origin,
+      ankleWanted,
+      (l1 + l2) * 0.992,
+      Math.max(0.055, Math.abs(l1 - l2) + 0.003),
+    )
     const goal = ankle.clone().add(footDir.clone().multiplyScalar(l3))
     const knee = solve2(origin, ankle, l1, l2, pole)
     aim(bones.get(spec.chain[0]), knee)
@@ -316,11 +345,16 @@ async function main() {
       const cyc = gaitCycle(s, step.duty)
       const amp = spec.front ? step.strideF : step.strideH
       const liftAmp = spec.front ? step.liftF : step.liftH
+      const rootAmp = spec.front ? step.rootF : step.rootH
+      // protrakce kořene ve směru kroku: kloub jede s tlapkou, dosah se zvětší
+      const rootDx = -cyc.off * rootAmp * 2
+      slideRoot(spec, rootDx)
       const along0 = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
       // off −0.5..0.5: na začátku došlapu je tlapa vpředu a couvá pod tělo
       const along = along0 - cyc.off * amp * 2
       const y = step.plant + cyc.lift * liftAmp
-      out[spec.id] = plantLeg(spec, along, y, cyc.lift)
+      const hold = cyc.lift < 0.02 ? 1 : 1 - cyc.lift
+      out[spec.id] = plantLeg(spec, along, y, cyc.lift, hold)
     }
     return out
   }
@@ -344,70 +378,88 @@ async function main() {
   function poseIdle(t) {
     const breath = Math.sin(TAU * t)
     const look = Math.sin(TAU * t * 0.35)
+    const glance = Math.sin(TAU * t * 0.17)
     // rx náklon, ry otočení, rz předklon. Kočka míří k +X.
     body(
-      0.004 * breath,
-      0,
-      0.06 * look,
-      0.035 * breath,
-      [0, -0.02 * look, 0.04 * breath],
-      [0, -0.03 * look, 0.025 * breath],
-      [0, 0.08 * look, -0.05 * breath],
+      0.005 * breath,
+      0.012 * glance,
+      0.07 * look,
+      0.04 * breath,
+      [0.008 * glance, -0.025 * look, 0.045 * breath],
+      [0.01 * glance, -0.035 * look, 0.03 * breath],
+      [-0.015 * glance, 0.1 * look, -0.06 * breath],
     )
     for (const spec of specs) {
+      slideRoot(spec, 0)
       const along = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
-      plantLeg(spec, along, PLANT, 0)
+      plantLeg(spec, along, PLANT, 0, 1)
     }
   }
 
+  // Krok (stride*) je půlamplituda relativního posunu tlapky; root* posouvá kyčel/lopatku.
+  // Hlubší dřep uvolní horizontální dosah (~14 cm noha je v klidu skoro natažená).
   const gaitWalk = {
-    duty: 0.62,
-    phases: { HL: 0, FL: 0.25, HR: 0.5, FR: 0.75 },
-    strideF: 0.055,
-    strideH: 0.046,
-    liftF: 0.036,
-    liftH: 0.028,
+    duty: 0.64,
+    phases: { HL: 0, FL: 0.28, HR: 0.5, FR: 0.78 },
+    strideF: 0.078,
+    strideH: 0.07,
+    rootF: 0.022,
+    rootH: 0.018,
+    liftF: 0.042,
+    liftH: 0.034,
     plant: PLANT,
-    crouch: 0.022,
+    crouch: 0.048,
   }
   const gaitTrot = {
-    duty: 0.46,
+    duty: 0.44,
     phases: { FL: 0, HR: 0, FR: 0.5, HL: 0.5 },
-    strideF: 0.06,
-    strideH: 0.05,
-    liftF: 0.048,
-    liftH: 0.038,
+    strideF: 0.086,
+    strideH: 0.078,
+    rootF: 0.026,
+    rootH: 0.022,
+    liftF: 0.055,
+    liftH: 0.045,
     plant: PLANT,
-    crouch: 0.026,
+    crouch: 0.052,
   }
   const gaitRun = {
-    duty: 0.34,
-    phases: { HL: 0, HR: 0.08, FL: 0.5, FR: 0.58 },
-    strideF: 0.064,
-    strideH: 0.054,
-    liftF: 0.06,
-    liftH: 0.05,
+    duty: 0.3,
+    phases: { HL: 0, HR: 0.1, FL: 0.48, FR: 0.58 },
+    strideF: 0.095,
+    strideH: 0.088,
+    rootF: 0.03,
+    rootH: 0.028,
+    liftF: 0.07,
+    liftH: 0.06,
     plant: PLANT,
-    crouch: 0.03,
+    crouch: 0.058,
   }
 
   function poseGait(t, g) {
     const s1 = Math.sin(TAU * t)
     const s2 = Math.sin(TAU * 2 * t)
     const flight = flightAmount(t, g)
-    const bob = g === gaitRun ? 0.012 * Math.cos(TAU * t) : 0.005 * s2
-    const yaw = g === gaitRun ? 0.045 * s1 : g === gaitTrot ? 0.04 * s1 : 0.08 * s1
-    const roll = g === gaitWalk ? 0.045 * s1 : 0.02 * s1
-    const pitch = g === gaitRun ? -0.12 * s1 : 0.04 * s2
-    const flex = g === gaitRun ? 0.18 * s1 : -0.05 * s2
+    const bob =
+      g === gaitRun
+        ? 0.016 * Math.cos(TAU * t) + flight * 0.02
+        : g === gaitTrot
+          ? 0.008 * s2
+          : 0.006 * s2
+    const yaw = g === gaitRun ? 0.055 * s1 : g === gaitTrot ? 0.05 * s1 : 0.095 * s1
+    const roll = g === gaitWalk ? 0.055 * s1 : g === gaitTrot ? 0.03 * s1 : 0.025 * s1
+    // cval: hrudník a pánev se ohýbají proti sobě (flex/extend)
+    const pitch = g === gaitRun ? -0.16 * s1 + flight * 0.04 : 0.05 * s2
+    const flex = g === gaitRun ? 0.24 * s1 : g === gaitTrot ? -0.06 * s2 : -0.045 * s2
+    const headPitch = g === gaitRun ? -0.08 * s1 + 0.04 * flight : -0.055 * s2
+    const headYaw = -yaw * (g === gaitWalk ? 0.35 : 0.25)
     body(
-      -g.crouch + bob + flight * 0.012,
+      -g.crouch + bob,
       roll,
       yaw,
       pitch,
-      [0, -yaw * 0.4, flex],
-      [0, -yaw * 0.75, g === gaitRun ? 0.08 * s1 : 0.03 * s2],
-      [0, -yaw * 0.2, g === gaitRun ? -0.05 * s1 : -0.045 * s2],
+      [0, -yaw * 0.45, flex],
+      [0, -yaw * 0.85, g === gaitRun ? 0.12 * s1 : 0.04 * s2],
+      [0, headYaw, headPitch],
     )
     legs({ ...g, t })
   }
@@ -425,19 +477,20 @@ async function main() {
     const load = Math.sin(Math.PI * Math.min(1, t / 0.62))
     const push = smoothstep(0.55, 1, t)
     body(
-      -0.04 * load + 0.008 * push,
+      -0.05 * load + 0.01 * push,
       0,
       0,
-      -0.2 * load + 0.14 * push,
-      [0, 0, -0.14 * load + 0.1 * push],
-      [0, 0, -0.06 * load + 0.05 * push],
-      [0, 0, 0.1 * load - 0.08 * push],
+      -0.22 * load + 0.16 * push,
+      [0, 0, -0.16 * load + 0.12 * push],
+      [0, 0, -0.07 * load + 0.06 * push],
+      [0, 0, 0.12 * load - 0.1 * push],
     )
     for (const spec of specs) {
+      slideRoot(spec, spec.front ? -0.012 * load + 0.018 * push : 0.014 * load - 0.016 * push)
       const along0 = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
-      const along = along0 + (spec.front ? -0.01 * load + 0.02 * push : 0.012 * load - 0.02 * push)
-      const y = PLANT + (spec.front ? 0.02 * push : 0.008 * push)
-      plantLeg(spec, along, y, push)
+      const along = along0 + (spec.front ? -0.012 * load + 0.024 * push : 0.014 * load - 0.022 * push)
+      const y = PLANT + (spec.front ? 0.024 * push : 0.01 * push)
+      plantLeg(spec, along, y, push, 1 - push)
     }
   }
 
@@ -445,45 +498,48 @@ async function main() {
     const reach = smoothstep(0.2, 0.85, t)
     const tuck = 1 - reach
     body(
-      0.01,
+      0.012,
       0,
       0,
-      0.16 * tuck + 0.02 * reach,
-      [0, 0, 0.12 * tuck],
-      [0, 0, 0.05 * tuck],
-      [0, 0, -0.06 * tuck + 0.08 * reach],
+      0.18 * tuck + 0.03 * reach,
+      [0, 0, 0.14 * tuck],
+      [0, 0, 0.06 * tuck],
+      [0, 0, -0.08 * tuck + 0.1 * reach],
     )
     for (const spec of specs) {
-      const along = spec.front ? 0.01 + 0.045 * reach : -0.01 - 0.03 * tuck
-      const y = spec.front ? 0.05 + 0.03 * tuck - 0.02 * reach : 0.04 + 0.05 * tuck
-      plantLeg(spec, along, y, 0.4 + 0.4 * tuck)
+      slideRoot(spec, spec.front ? 0.02 * reach : -0.015 * tuck)
+      const along = spec.front ? 0.012 + 0.05 * reach : -0.012 - 0.035 * tuck
+      const y = spec.front ? 0.055 + 0.035 * tuck - 0.022 * reach : 0.045 + 0.055 * tuck
+      plantLeg(spec, along, y, 0.45 + 0.45 * tuck, 0)
     }
   }
 
   function poseJumpLand(t) {
     const hit = Math.sin(Math.PI * Math.min(1, t * 1.15))
     body(
-      -0.032 * hit,
+      -0.04 * hit,
       0,
       0,
-      -0.14 * hit,
-      [0, 0, -0.1 * hit],
-      [0, 0, -0.04 * hit],
-      [0, 0, 0.1 * hit],
+      -0.16 * hit,
+      [0, 0, -0.12 * hit],
+      [0, 0, -0.05 * hit],
+      [0, 0, 0.12 * hit],
     )
     for (const spec of specs) {
+      slideRoot(spec, spec.front ? 0.016 * hit : -0.008 * hit)
       const along0 = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
-      const along = along0 + (spec.front ? 0.02 * hit : -0.005 * hit)
-      plantLeg(spec, along, PLANT, 0)
+      const along = along0 + (spec.front ? 0.022 * hit : -0.006 * hit)
+      plantLeg(spec, along, PLANT, 0, 1)
     }
   }
 
   function poseMeow(t) {
     const u = Math.sin(Math.PI * Math.min(1, t * 1.05))
-    body(0.006 * u, 0, 0, 0.06 * u, [0, 0, 0.04 * u], [0, 0, 0.05 * u], [0, 0, 0.26 * u])
+    body(0.006 * u, 0, 0.02 * u, 0.07 * u, [0, 0, 0.05 * u], [0, 0, 0.06 * u], [0, 0.04 * u, 0.3 * u])
     for (const spec of specs) {
+      slideRoot(spec, 0)
       const along = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
-      plantLeg(spec, along, PLANT, 0)
+      plantLeg(spec, along, PLANT, 0, 1)
     }
   }
 
@@ -491,33 +547,36 @@ async function main() {
     const u = smoothstep(0, 0.6, t)
     const look = Math.sin(TAU * (t - 0.45) * 0.7) * smoothstep(0.5, 0.75, t)
     body(
-      -0.04 * u,
+      -0.045 * u,
       0,
-      0.08 * look,
-      0.3 * u,
-      [0, 0, 0.12 * u],
-      [0, -0.04 * look, 0.05 * u],
-      [0, 0.1 * look, 0.04 * u],
+      0.09 * look,
+      0.32 * u,
+      [0, 0, 0.14 * u],
+      [0, -0.045 * look, 0.055 * u],
+      [0, 0.12 * look, 0.05 * u],
     )
     for (const spec of specs) {
+      slideRoot(spec, spec.front ? 0 : 0.03 * u)
       const along0 = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
-      const along = spec.front ? along0 : along0 + 0.055 * u
-      const y = spec.front ? PLANT : PLANT + 0.01 * u
-      plantLeg(spec, along, y, 0)
+      const along = spec.front ? along0 : along0 + 0.06 * u
+      const y = spec.front ? PLANT : PLANT + 0.012 * u
+      plantLeg(spec, along, y, 0, 1)
     }
   }
 
   function poseScratch(t) {
     const hit = Math.sin(Math.PI * Math.min(1, t * 1.15))
-    body(-0.006 * hit, 0.06 * hit, 0, -0.04 * hit, [0, 0, 0], [0, 0, 0], [0.05 * hit, 0.04 * hit, -0.1 * hit])
+    body(-0.008 * hit, 0.07 * hit, 0, -0.05 * hit, [0, 0, 0], [0, 0, 0], [0.06 * hit, 0.05 * hit, -0.12 * hit])
     for (const spec of specs) {
       const along0 = worldOfRest(spec.tip).x - worldOfRest(spec.chain[0]).x
       if (spec.id === 'FR') {
-        const along = along0 + 0.04 * hit
-        const y = PLANT + 0.045 * (1 - hit) * smoothstep(0, 0.25, t)
-        plantLeg(spec, along, Math.max(PLANT, y), 1 - hit)
+        slideRoot(spec, 0.02 * hit)
+        const along = along0 + 0.045 * hit
+        const y = PLANT + 0.05 * (1 - hit) * smoothstep(0, 0.25, t)
+        plantLeg(spec, along, Math.max(PLANT, y), 1 - hit, hit)
       } else {
-        plantLeg(spec, along0, PLANT, 0)
+        slideRoot(spec, 0)
+        plantLeg(spec, along0, PLANT, 0, 1)
       }
     }
   }
@@ -575,7 +634,13 @@ async function main() {
         const q = bone.quaternion.clone()
         if (q.lengthSq() < 1e-8) q.identity()
         else q.normalize()
-        if (tr.prev && tr.prev.dot(q) < 0) q.negate()
+        if (tr.prev && tr.prev.dot(q) < 0) {
+          // Three r187: Quaternion.negate() už není
+          q.x = -q.x
+          q.y = -q.y
+          q.z = -q.z
+          q.w = -q.w
+        }
         tr.prev = q.clone()
         tr.q.set([q.x, q.y, q.z, q.w], i * 4)
         tr.p.set([bone.position.x, bone.position.y, bone.position.z], i * 3)

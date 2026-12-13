@@ -40,7 +40,16 @@ describe('gaitWeights', () => {
   })
 
   it('frekvence roste s gaitem', () => {
-    expect(gaitRate(gaitWeights(1.2))).toBeLessThan(gaitRate(gaitWeights(2.8)))
-    expect(gaitRate(gaitWeights(2.8))).toBeLessThan(gaitRate(gaitWeights(5.5)))
+    expect(gaitRate(gaitWeights(1.2), 1.2)).toBeLessThan(gaitRate(gaitWeights(2.8), 2.8))
+    expect(gaitRate(gaitWeights(2.8), 2.8)).toBeLessThan(gaitRate(gaitWeights(5.5), 5.5))
+  })
+
+  it('frekvence se snaží krýt rychlost vůči stride (se stropem)', () => {
+    const walk = gaitRate(gaitWeights(1.2), 1.2)
+    expect(walk).toBeGreaterThan(2.0)
+    expect(walk).toBeLessThan(3.6)
+    const run = gaitRate(gaitWeights(5.5), 5.5)
+    expect(run).toBeGreaterThan(3.5)
+    expect(run).toBeLessThan(6.2)
   })
 })

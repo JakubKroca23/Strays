@@ -100,11 +100,12 @@ describe('ginger IK klipy', () => {
     }
 
     expect(minY).toBeLessThan(0.02)
-    expect(minY).toBeGreaterThan(-0.02)
-    expect(maxY).toBeGreaterThan(0.03)
-    expect(maxX - minX).toBeGreaterThan(0.08)
-    expect(minKnee).toBeGreaterThan(1.1)
-    expect(maxKnee).toBeLessThan(2.8)
+    expect(minY).toBeGreaterThan(-0.025)
+    expect(maxY).toBeGreaterThan(0.035)
+    // delší krok po dřepu + protrakci lopatky
+    expect(maxX - minX).toBeGreaterThan(0.12)
+    expect(minKnee).toBeGreaterThan(0.9)
+    expect(maxKnee).toBeLessThan(2.9)
   })
 })
 
