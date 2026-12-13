@@ -19,7 +19,7 @@ const TALK_RADIUS = 2
 const WAKE_DISTANCE = 16
 
 /**
- * Robotí prodavač na trhu. Stojí za stánkem, houpe se, otáčí se za kočkou,
+ * Robot u stánku na okraji města. Stojí u cesty, houpe se, otáčí se za kočkou,
  * na mňau zareaguje a na „E“ postupně odvypráví cestu domů.
  */
 export class Vendor {

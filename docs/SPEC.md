@@ -2,27 +2,27 @@
 
 ## Pitch
 
-Jsi kočka, která se probudila v cizím městě. Tvůj člověk je pryč a ty musíš najít cestu domů nočním trhem, přes uličky, popelnice a střechy.
+Jsi kočka, která se probudila na okraji města. Tvůj člověk je pryč a ty musíš najít cestu domů po silnici ven z města, přes prázdnou parcelu a násep k domu.
 
 Krátká, hutná 3D adventura na jeden večer. Vše v prohlížeči, bez instalace.
 
 ## Pilíře
 
 1. **Feel pohybu.** Kočka musí být radost ovládat: rychlá, mrštná, čitelná. Tohle je nejdůležitější věc celé hry.
-2. **Atmosféra.** Neon, mlha, louže, teplá světla v oknech. Malý prostor, ale hustý.
+2. **Atmosféra.** Soumrak, otevřené nebe, plevel, vzdálená záře města. Malý prostor, ale čitelný.
 3. **Malý svět, žádná vata.** Jeden level, žádné fetch questy, žádné HUD balastu.
 
-## Level: Noční trh
+## Level: Okraj města
 
-Tři zóny v jednom souvislém prostoru:
+Jeden souvislý venkovní prostor, tři zóny za sebou. Žádná uzavřená ulička.
 
 | Zóna | Co učí | Obsah |
 |---|---|---|
-| **Ulička** | chůze, běh, skok, kamera, první interakce | tutorial bez textu, plachta k rozškrábání, první checkpoint |
-| **Trh** | interakce, lezení, NPC, tlačení | stánky, dynamické bedny, robotí prodavač |
-| **Střechy** | skoky přes mezery, finále | vede k závěrečné scéně (najdeš člověka) |
+| **Cesta** | chůze, běh, skok, kamera, první interakce | silnice ven z města, nízká překážka, plachta přes závoru, první checkpoint |
+| **Parcela** | interakce, NPC, tlačení | prázdný pozemek, plevel, stánek, robot, bedny v průchodu |
+| **Násep** | skoky přes mezery, finále | schody, nízké střechy kůlen, dům se světlem v okně |
 
-Cíl: dostat se z uličky na střechy a najít člověka.
+Cíl: dojít po cestě z města k domu a najít člověka. V dálce je záře města, hrací plocha je její okraj.
 
 ## Mechaniky
 
@@ -65,11 +65,11 @@ Dotykové ovládání: virtuální páčka + tlačítka, aktivní při `pointer:
 
 ## Vizuál
 
-Stylizovaný neon, noc. Fialovo-tyrkysová paleta, teplé oranžové akcenty (výlohy, lucerny), mlha, mokrá dlažba s odlesky, emissive cedule. Nízkopolygonové modely s čistými siluetami, ne fotorealismus.
+Venkovní soumrak. Modré nebe, teplý obzor, záře města v dálce, asfalt, hlína, plevel, řídké domy s obyčejnými okny a sodíkové lucerny. Realističtější než neonová ulička, pořád nízkopolygonové siluety v rozpočtu níže. Bez ray tracingu.
 
 ## Zvuk
 
-Kroky podle povrchu (dlažba, plech, dřevo), meow, dopad, okolí (déšť, hudba z trhu, vzdálené roboty). Vše CC0 nebo vlastní.
+Kroky podle povrchu (asfalt, hlína, plech, dřevo), meow, dopad, okolí (vítr, vzdálené město). Vše CC0 nebo vlastní.
 
 ## UI
 
@@ -88,7 +88,7 @@ Minimalistické. Titulky, aktuální cíl, kontextová nápověda interakce. Men
 
 ## Mimo rozsah
 
-Multiplayer, otevřený svět, víc levelů, realistická grafika, ray tracing, editor levelů pro hráče, ukládání do cloudu.
+Multiplayer, otevřený svět, víc levelů, fotorealismus, ray tracing, editor levelů pro hráče, ukládání do cloudu.
 
 ## Acceptance criteria (M5 — hratelná verze)
 

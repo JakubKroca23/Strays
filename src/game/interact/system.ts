@@ -12,7 +12,7 @@ export interface Interactable {
   z: number
   /** vodorovný dosah interakce (m) */
   radius: number
-  /** svislá tolerance (m) — kočka na střeše nemá mluvit s robotem na trhu */
+  /** svislá tolerance (m) — kočka na náspu nemá mluvit s robotem dole */
   height: number
   /** text nápovědy v HUD */
   prompt: string

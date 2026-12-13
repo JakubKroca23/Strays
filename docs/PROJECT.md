@@ -8,7 +8,7 @@
 | 3D | Three.js (r18x) | nejlepší poměr síla/velikost pro web |
 | fyzika | Rapier 3D (WASM, compat) | kinematický character controller, stabilní |
 | kamera kolize | three-mesh-bvh | rychlé raycasty proti levelu |
-| post-processing | EffectComposer: UnrealBloom + SMAA + OutputPass (jen `high`) | neonový glow a čisté hrany |
+| post-processing | EffectComposer: UnrealBloom + SMAA + OutputPass (jen `high`) | jemný bloom luceren a oken, čisté hrany |
 | testy | Vitest | čistá logika bez WebGL |
 | UI | DOM overlay + CSS | žádný framework v herní smyčce |
 
@@ -50,7 +50,7 @@ src/
     i18n/cs.ts         všechny texty hry pod klíči
 public/
   models/cat.glb       export z Blenderu
-  levels/night-market.json  deklarativní level (boxy, props, NPC, plachta, checkpointy)
+  levels/city-edge.json    deklarativní level (cesta, parcela, násep, NPC, plachta, checkpointy)
 art/blender/           zdrojové .blend soubory
 tools/blender/         skripty pro rig a export
 .github/workflows/     deploy na GitHub Pages
@@ -190,17 +190,17 @@ náklon těla, takže zůstává vodorovně.
 
 - Každý interaktivní objekt je zóna (pozice, poloměr, svislá tolerance) registrovaná v `InteractSystem`; výběr cíle je čistá funkce `chooseTarget` testovaná v `tests/interact.test.ts`.
 - HUD ukazuje `prompt` aktuálního cíle. `E` (gamepad X, dotykové „Použít“) spustí `interact()`, `Q` spustí mňau, které se šíří k objektům s `hearing > 0` (robot prodavač zareaguje).
-- Plachta v průchodu z uličky: tři škrábnutí → collider se odstraní a plachta spadne; je to první interakce, kterou hra učí.
+- Plachta přes cestu ven z města: tři škrábnutí → collider se odstraní a plachta spadne; je to první interakce, kterou hra učí.
 - Dynamické bedny odtlačí sám character controller (`setApplyImpulsesToDynamicBodies`, `CAT.mass`), vizuál se srovnává v `Level.updateDynamics()`; spící tělesa se přeskakují.
 - Všechny texty (cíle, prompty, dialogy, tlačítka) jsou klíče v `src/ui/i18n/cs.ts`.
 
 ## Výkon
 
-- Statické boxy a props se po načtení sloučí po materiálech do jednoho meshe (`Level.mergeStaticMeshes`): 194 → 55 draw callů.
+- Statické boxy a props se po načtení sloučí po materiálech do jednoho meshe (`Level.mergeStaticMeshes`).
 - Dynamické bedny zůstávají samostatné; spící tělesa se nesynchronizují každý snímek.
 - Stíny: jedna směrová lampa, která následuje hráče; mapa 1024/2048 podle tieru.
 - Post-processing jen na `high`; `low` renderuje přímo do plátna.
-- Scéna má ~7,3 tisíce trojúhelníků (limit SPECu 300 tisíc), model kočky 1 079 vertů.
+- Okraj města: 64 draw callů a ~57 tisíc trojúhelníků včetně kočky (limit SPECu 150 / 300 tisíc).
 
 ## Ladění
 
@@ -208,7 +208,7 @@ náklon těla, takže zůstává vodorovně.
 - `?quality=low|high` vynutí kvalitu (před uloženým nastavením i odhadem z GPU).
 - `?nopost=1` vypne post-processing i na `high` (srovnání a měření).
 - `?autoplay=1` spustí hru bez titulní obrazovky (pro screenshoty a testy).
-- `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W. Slouží k reprodukovatelným screenshotům.
+- `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W, `?pos=<x>,<z>` postaví kočku (volitelně `x,z,y`). Slouží k reprodukovatelným screenshotům.
 - `window.__strays` v DEV zpřístupní scénu, hráče, audio, interakce, menu a nastavení pro konzoli.
 
 ## Kvalitativní tiery

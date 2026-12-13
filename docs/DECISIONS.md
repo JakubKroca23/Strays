@@ -2,6 +2,14 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0015 — Level je venkovní okraj města
+**Datum:** 2026-12-13
+**Kontext:** Jakub chce prostředí venku, na okraji města, a realističtější než neonová ulička. Původní SPEC popisoval jeden noční trh (ulička, trh, střechy).
+**Rozhodnutí:** Jediný level je `public/levels/city-edge.json`: silnice ven z města, prázdná parcela a násep k domu. Nebe, mlha a světla jsou soumrak, v dálce záře města. Plachta, dynamické bedny, robot, checkpointy a cíl zůstávají, jen na nových místech. Uložený postup je `strays.progress.v2` (starý trh se nenačítá).
+**Důsledky:** SPEC, texty a cíle popisují cestu, parcelu a násep. Grafika zůstává nízkopolygonová a v limitu 60 fps / 150 draw callů / 300k trojúhelníků, bez ray tracingu.
+
+---
+
 ## ADR-0014 — Sekundární pohyb v runtime: ocas, hlava a náklon těla
 **Datum:** 2026-12-13
 **Kontext:** I s plynulým mícháním klipů vypadal ocas a hlava „přilepeně“ — klipy jsou jen 30fps pózy a neumí reagovat na zatáčení, zrychlení ani vzduch.

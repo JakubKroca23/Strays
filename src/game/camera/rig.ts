@@ -30,7 +30,7 @@ export class CameraRig {
   private readonly ray = new THREE.Ray()
 
   constructor(aspect: number) {
-    this.camera = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 0.05, 150)
+    this.camera = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 0.05, 220)
     this.camera.rotation.order = 'YXZ'
   }
 

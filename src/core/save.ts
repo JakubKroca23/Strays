@@ -8,7 +8,8 @@ export interface Progress {
   tarpTorn: boolean
 }
 
-const KEY = 'strays.progress.v1'
+/** v2: level se přesunul z nočního trhu na okraj města, starý postup neplatí. */
+const KEY = 'strays.progress.v2'
 
 const EMPTY: Progress = { checkpoint: null, elapsed: 0, completed: false, tarpTorn: false }
 
