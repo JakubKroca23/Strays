@@ -42,7 +42,7 @@ flatpak run org.blender.Blender --background "$PWD/art/blender/cat.blend" \
 
 ## Model
 
-- **3 198 vertů, 3 476 faces, 6 materiálů**, 0 nevážených.
+- **5 658 vertů, 6 014 faces, 6 materiálů**, 0 nevážených.
 - Tělo: Catmull-Rom profil podél Y, superellipse průřez (18 stran), plynulé
   rozšíření hrudníku a kyčlí, břicho výš než hřbet.
 - Hlava: 16stranné prstence, lícní polštářky, brada, nos, oči s mandlovým tvarem
@@ -74,10 +74,10 @@ v `build_cat.py` (metry, Blender Z-up, hlava k −Y).
 
 | klip | s | framů | poznámka |
 |---|---|---|---|
-| idle | 2,00 | 61 | dýchání, váha, cukání uší, pomalý ocas, skenování hlavou |
+| idle | 2,00 | 61 | dýchání, váha, cukání uší, skenování hlavou (ocas řeší runtime) |
 | walk | 0,90 | 28 | laterální sekvence, duty 0,62, protiotáčení hrudníku |
 | trot | 0,62 | 19 | diagonální páry, duty 0,45, letová fáze |
-| run | 0,44 | 14 | rotary cval, flexe hřbetu, ocas vzad, uši vzad |
+| run | 0,44 | 14 | rotary cval, flexe hřbetu, uši vzad |
 | jump_start | 0,16 | 5 | sbalení → odraz |
 | jump_air | 0,45 | 14 | tuck → natažení předních nohou na dopad |
 | jump_land | 0,28 | 8 | kontakt → sbalení → návrat |
@@ -85,15 +85,15 @@ v `build_cat.py` (metry, Blender Z-up, hlava k −Y).
 | sit | 1,60 | 48 | sed, zadní tlapky vedle předních, otáčení hlavy |
 | scratch | 1,00 | 30 | pravá přední tlapa, náklon těla |
 
-**Stride**: offset kotníku je `off ∈ −0,5..0,5` krát amplituda (walk 72/60 mm,
-trot 86/76 mm, run 108/96 mm). Hra klipy nepřehraje konstantní rychlostí —
+**Stride**: offset kotníku je `off ∈ −0,5..0,5` krát amplituda (walk 82/70 mm,
+trot 100/88 mm, run 112/99 mm). Hra klipy nepřehraje konstantní rychlostí —
 `CatAnimator` drží společnou fázi a frekvenci podle gaitu, takže nohy
 nekloužou skokově mezi klipy.
 
 ## Ověřování
 
 - `validate_blend.py`: tlapky nesmí pod zem (`> −2 mm`), chůze/klus mají aspoň
-  2 tlapky v kontaktu, smyčky sedí na 0°, max. skok 26°/frame.
+  2 tlapky v kontaktu, smyčky sedí na 0°, max. skok 28°/frame.
 - `validate_glb.mjs`: 27 kostí, skin, `COLOR_0`, 10 animací, rozměry.
 - `preview.py`: `strips` na kontrolu gaitů, `eevee` na hero náhledy.
 

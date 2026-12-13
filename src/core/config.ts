@@ -68,8 +68,8 @@ export const CAMERA = {
   gamepadSensitivity: 2.4,
 
   /** vyhlazení */
-  followLambda: 14,
-  yawLambda: 20,
+  followLambda: 10,
+  yawLambda: 14,
   collisionRadius: 0.18,
   collisionLambda: 12,
 

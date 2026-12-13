@@ -5,6 +5,7 @@ export type Locomotion = 'idle' | 'walk' | 'trot' | 'run' | 'air'
 
 const GAITS = ['idle', 'walk', 'trot', 'run'] as const
 const PHASED = ['walk', 'trot', 'run'] as const
+const TAU = Math.PI * 2
 
 interface Overlay {
   action: THREE.AnimationAction
@@ -30,16 +31,36 @@ export class CatAnimator {
   private readonly mixer: THREE.AnimationMixer
   private readonly actions = new Map<string, THREE.AnimationAction>()
   private readonly weights: GaitWeights = { idle: 1, walk: 0, trot: 0, run: 0 }
+  private readonly bones = new Map<string, THREE.Bone>()
+  private readonly tail: THREE.Bone[] = []
+  private readonly tailYaw = [0, 0, 0, 0, 0]
+  private readonly tailYawV = [0, 0, 0, 0, 0]
+  private readonly tailPitch = [0, 0, 0, 0, 0]
+  private readonly tailPitchV = [0, 0, 0, 0, 0]
+  private head: THREE.Bone | null = null
+  private neck: THREE.Bone | null = null
   private cycle = 0
   private airWeight = 0
   private wasAir = false
   private overlay: Overlay | null = null
   private stepAccum = 0
   private pendingSteps = 0
+  private time = 0
 
   constructor(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root)
     for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip))
+
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Bone)) return
+      this.bones.set(obj.name, obj)
+    })
+    for (let i = 1; i <= 5; i++) {
+      const bone = this.bones.get(`tail_0${i}`)
+      if (bone) this.tail.push(bone)
+    }
+    this.head = this.bones.get('head') ?? null
+    this.neck = this.bones.get('neck') ?? null
 
     for (const name of GAITS) {
       const action = this.actions.get(name)
@@ -62,7 +83,14 @@ export class CatAnimator {
     return this.actions.size > 0
   }
 
-  update(dt: number, motion: Locomotion, speed: number, yawRate = 0): void {
+  update(
+    dt: number,
+    motion: Locomotion,
+    speed: number,
+    yawRate = 0,
+    bodyPitch = 0,
+    bodyRoll = 0,
+  ): void {
     this.mixer.update(dt)
 
     const airborne = motion === 'air'
@@ -115,6 +143,60 @@ export class CatAnimator {
     }
 
     this.trackFootsteps(dt, speed)
+    this.time += dt
+    this.applySecondary(dt, motion, speed, yawRate, bodyPitch, bodyRoll)
+  }
+
+  /**
+   * Sekundární pohyb, který klipy neumí: ocas jako pružný řetěz reagující
+   * na rychlost, zatáčení a vzduch, plus stabilizace hlavy proti náklonu těla.
+   */
+  private applySecondary(
+    dt: number,
+    motion: Locomotion,
+    speed: number,
+    yawRate: number,
+    bodyPitch: number,
+    bodyRoll: number,
+  ): void {
+    const airborne = motion === 'air'
+    const freq = 0.5 + Math.min(speed, 7) * 0.18
+    const ampYaw = 0.1 + Math.min(speed, 7) * 0.024
+    const ampPitch = 0.05 + Math.min(speed, 7) * 0.012
+
+    for (let i = 0; i < this.tail.length; i++) {
+      const lag = i * 0.6
+      const waveYaw = Math.sin(this.time * TAU * freq - lag)
+      const wavePitch = Math.cos(this.time * TAU * freq * 0.85 - lag * 1.2)
+      const turn = -yawRate * 0.012 * (0.4 + i * 0.22)
+      const targetYaw = waveYaw * ampYaw * (0.55 + i * 0.16) + turn
+      const targetPitch =
+        wavePitch * ampPitch * (0.5 + i * 0.12) +
+        (airborne ? -0.14 : 0) +
+        Math.min(speed, 5) * 0.01
+
+      this.tailYawV[i] += (targetYaw - this.tailYaw[i]) * 90 * dt
+      this.tailYawV[i] *= Math.exp(-13 * dt)
+      this.tailYaw[i] += this.tailYawV[i] * dt
+
+      this.tailPitchV[i] += (targetPitch - this.tailPitch[i]) * 90 * dt
+      this.tailPitchV[i] *= Math.exp(-13 * dt)
+      this.tailPitch[i] += this.tailPitchV[i] * dt
+
+      const bone = this.tail[i]
+      bone.rotateZ(this.tailYaw[i])
+      bone.rotateX(this.tailPitch[i])
+    }
+
+    // hlava zůstává vodorovně, i když se tělo naklání do zatáčky nebo skoku
+    if (this.head) {
+      this.head.rotateX(-bodyPitch * 0.5)
+      this.head.rotateZ(-bodyRoll * 0.7)
+    }
+    if (this.neck) {
+      this.neck.rotateX(-bodyPitch * 0.2)
+      this.neck.rotateZ(-bodyRoll * 0.25)
+    }
   }
 
   /** Počet kroků od posledního volání (0–3). */

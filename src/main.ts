@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import * as RAPIER from '@dimforge/rapier3d-compat'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CAT, PHYSICS } from './core/config'
-import { clamp } from './core/math'
+import { clamp, damp } from './core/math'
 import { detectQuality } from './core/quality'
 import { AudioEngine } from './core/audio'
 import { Input } from './core/input'
@@ -117,6 +117,9 @@ async function main(): Promise<void> {
   let finished = false
   let elapsed = progress.elapsed
   let squash = 0
+  let leanRoll = 0
+  let leanPitch = 0
+  let prevSpeed = 0
   let animator: CatAnimator | null = null
   let modelOffsetY = -CAT.height / 2
 
@@ -345,9 +348,15 @@ async function main(): Promise<void> {
       const yaw = cat.renderYaw(alpha)
       catRoot.position.set(scratchPos.x, scratchPos.y + modelOffsetY, scratchPos.z)
 
-      const roll = clamp(-cat.yawRate * Math.min(cat.speed, 6) * 0.016, -0.32, 0.32)
-      const pitch = cat.grounded ? 0 : clamp(-cat.velY * 0.018, -0.16, 0.16)
-      catRoot.rotation.set(pitch, yaw, roll)
+      const accel = (cat.speed - prevSpeed) / Math.max(dt, 1e-3)
+      prevSpeed = cat.speed
+      const targetRoll = clamp(-cat.yawRate * Math.min(cat.speed, 6) * 0.016, -0.32, 0.32)
+      const targetPitch = cat.grounded
+        ? clamp(accel * 0.006, -0.07, 0.07)
+        : clamp(-cat.velY * 0.018, -0.16, 0.16)
+      leanRoll = damp(leanRoll, targetRoll, 9, dt)
+      leanPitch = damp(leanPitch, targetPitch, 8, dt)
+      catRoot.rotation.set(leanPitch, yaw, leanRoll)
 
       squash = Math.max(0, squash - dt * 4.2)
       const s = squash * squash
@@ -355,7 +364,7 @@ async function main(): Promise<void> {
 
       level.updateSun(scratchPos.x, scratchPos.z)
       rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed, yaw)
-      animator?.update(dt, cat.motion, cat.speed, cat.yawRate)
+      animator?.update(dt, cat.motion, cat.speed, cat.yawRate, leanPitch, leanRoll)
 
       hud.tick(dt)
       hud.setPrompt(playing && !finished ? interact.prompt : null)

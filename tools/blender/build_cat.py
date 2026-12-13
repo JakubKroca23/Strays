@@ -120,7 +120,7 @@ def clip_idle(t):
     add(p, "ear_L", rx=-12.0 * flick, rz=5.0 * flick)
     flick_r = R.pulse(t, 0.71, 0.03)
     add(p, "ear_R", rx=-11.0 * flick_r, rz=-4.0 * flick_r)
-    R.tail_wave(p, t, amp_yaw=5.0, amp_pitch=3.0, cycles=1.0, lag=0.18)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=5.0, amp_pitch=3.0, cycles=1.0, lag=0.18)
     return p, ik
 
 
@@ -133,15 +133,15 @@ def clip_walk(t):
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.072 if front else 0.060
-        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.020)
+        amp = 0.082 if front else 0.070
+        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.024)
     add(p, "hips", rx=1.4 * math.sin(TAU * 2 * t), rz=-2.2 * math.sin(TAU * t))
     add(p, "spine_01", rx=-1.2 * math.sin(TAU * 2 * t + 0.5), rz=-1.6 * math.sin(TAU * t))
     add(p, "spine_02", rx=-0.8 * math.sin(TAU * 2 * t + 0.8), rz=-1.2 * math.sin(TAU * t))
     add(p, "chest", rz=3.0 * math.sin(TAU * t + 0.55))
     add(p, "neck", rx=1.4 * math.sin(TAU * 2 * t + 0.9), rz=-0.8 * math.sin(TAU * t + 0.2))
     add(p, "head", rx=-1.8 * math.sin(TAU * 2 * t + 1.2), rz=-1.2 * math.sin(TAU * t + 0.3))
-    R.tail_wave(p, t, amp_yaw=10.0, amp_pitch=4.0, cycles=1.0, lag=0.14)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=10.0, amp_pitch=4.0, cycles=1.0, lag=0.14)
     return p, ik
 
 
@@ -154,15 +154,15 @@ def clip_trot(t):
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.086 if front else 0.076
-        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.033)
+        amp = 0.100 if front else 0.088
+        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.038)
     add(p, "hips", rx=2.4 * math.sin(TAU * 2 * t + 0.2), rz=-1.2 * math.sin(TAU * t))
     add(p, "spine_01", rx=-1.8 * math.sin(TAU * 2 * t + 0.5), rz=-1.0 * math.sin(TAU * t))
     add(p, "spine_02", rx=1.2 * math.sin(TAU * 2 * t + 0.8))
     add(p, "chest", rx=-1.0 * math.sin(TAU * 2 * t + 1.0))
     add(p, "neck", rx=1.6 * math.sin(TAU * 2 * t + 1.2))
     add(p, "head", rx=-2.4 * math.sin(TAU * 2 * t + 1.4), rz=1.2 * math.sin(TAU * t + 0.4))
-    R.tail_wave(p, t, amp_yaw=8.0, amp_pitch=7.0, cycles=1.0, lag=0.15)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=8.0, amp_pitch=7.0, cycles=1.0, lag=0.15)
     return p, ik
 
 
@@ -175,8 +175,8 @@ def clip_run(t):
         s = (t + ph) % 1.0
         off, lift = R.gait_cycle(s, duty)
         front = leg[0] == "F"
-        amp = 0.108 if front else 0.096
-        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.055)
+        amp = 0.112 if front else 0.099
+        ik[leg + "_upper"] = ankle(leg, dy=off * amp, dz=lift * 0.058)
     # flexe a extenze hřbetu — dva doubky na cyklus
     add(p, "hips", rx=5.0 * math.sin(TAU * t), rz=-3.0 * math.sin(TAU * t + 0.3))
     add(p, "spine_01", rx=-7.0 * math.sin(TAU * t + 0.10), rz=-2.0 * math.sin(TAU * t + 0.3))
@@ -186,7 +186,7 @@ def clip_run(t):
     add(p, "head", rx=2.5 * math.sin(TAU * t + 0.58), rz=1.5 * math.sin(TAU * t * 0.5))
     add(p, "ear_L", rx=-8.0)
     add(p, "ear_R", rx=-8.0)
-    R.tail_wave(p, t, amp_yaw=6.0, amp_pitch=12.0, cycles=1.0, lag=0.18)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=6.0, amp_pitch=12.0, cycles=1.0, lag=0.18)
     add(p, "tail_01", rx=-22.0)
     add(p, "tail_02", rx=-10.0)
     return p, ik
@@ -243,7 +243,7 @@ def clip_jump_land(t):
     add(p, "head", rx=5.0 * k)
     add(p, "ear_L", rx=5.0 * k)
     add(p, "ear_R", rx=5.0 * k)
-    R.tail_wave(p, t, amp_yaw=4.0, amp_pitch=6.0, cycles=1.0)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=4.0, amp_pitch=6.0, cycles=1.0)
     return p, ik
 
 
@@ -257,7 +257,7 @@ def clip_meow(t):
     add(p, "ear_R", rx=-7.0 * u, rz=3.0 * u)
     add(p, "tail_01", rx=-16.0 * u)
     add(p, "tail_05", rz=8.0 * u)
-    R.tail_wave(p, t, amp_yaw=7.0 * u, amp_pitch=4.0, cycles=1.0)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=7.0 * u, amp_pitch=4.0, cycles=1.0)
     return p, ik
 
 
@@ -280,7 +280,7 @@ def clip_sit(t):
     add(p, "tail_01", rx=R.lerp(0.0, 20.0, u))
     add(p, "tail_02", rx=R.lerp(0.0, 14.0, u))
     add(p, "tail_05", rz=R.lerp(0.0, 8.0, u) * math.sin(TAU * t * 1.5))
-    R.tail_wave(p, t, amp_yaw=3.0 * u, amp_pitch=2.0, cycles=0.5, lag=0.2)
+    # runtime ocas: R.tail_wave(p, t, amp_yaw=3.0 * u, amp_pitch=2.0, cycles=0.5, lag=0.2)
     return p, {"FL_upper": ankle("FL"), "FR_upper": ankle("FR")}
 
 
@@ -396,10 +396,10 @@ def smooth01(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
 
-BELLY = (0.52, 0.47, 0.41)
-FLANK = (0.30, 0.265, 0.23)
-BACK = (0.09, 0.08, 0.07)
-PAW = (0.06, 0.05, 0.045)
+BELLY = (0.55, 0.47, 0.36)
+FLANK = (0.34, 0.27, 0.20)
+BACK = (0.12, 0.09, 0.065)
+PAW = (0.08, 0.06, 0.05)
 
 
 def stripe(y: float, period: float, phase: float = 0.0) -> float:
@@ -414,7 +414,7 @@ def fur_body_color(co) -> tuple[float, float, float]:
     base = mix(BELLY, FLANK, smooth01(t * 1.25))
     base = mix(base, BACK, smooth01((t - 0.32) / 0.68) * 0.85)
     band = stripe(co.y, 0.076, 0.4) * smooth01((t - 0.05) / 0.55)
-    base = mix(base, BACK, band * 0.9)
+    base = mix(base, BACK, band * 0.78)
     # jemné prosvětlení hrudi
     chest = smooth01((-co.y - 0.09) / 0.06) * smooth01((0.21 - co.z) / 0.07)
     return mix(base, BELLY, chest * 0.55)
@@ -427,7 +427,7 @@ def fur_head_color(co) -> tuple[float, float, float]:
     base = mix(base, BELLY, muzzle * 0.9)
     # tmavé pruhy na čele
     band = stripe(co.y, 0.05, 1.2) * smooth01((co.z - 0.255) / 0.05)
-    base = mix(base, BACK, band * 0.6)
+    base = mix(base, BACK, band * 0.5)
     return base
 
 
@@ -547,7 +547,7 @@ def build_body(b: Builder, mat: int) -> None:
         (-0.170, 0.203, 0.055, 0.058),
         (-0.198, 0.218, 0.043, 0.045),
     ]
-    samples = sample_catmull(ctrl, 5)
+    samples = sample_catmull(ctrl, 8)
     b.color_fn = fur_body_color
     path = []
     for (y, zc, rx, rz) in samples:
@@ -561,7 +561,7 @@ def build_body(b: Builder, mat: int) -> None:
         })
     rings = []
     for i, s in enumerate(path):
-        rings.append(b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 18, s["w"], 2.25))
+        rings.append(b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 26, s["w"], 2.25))
     for a, c in zip(rings, rings[1:]):
         b.bridge(a, c, mat)
     b.cap(rings[0], path[0]["center"] + mathutils.Vector((0, 0.004, 0)), path[0]["w"], mat, flip=True)
@@ -582,7 +582,7 @@ def build_leg(b: Builder, side: str, front: bool, mat: int, pad_mat: int) -> Non
 
     # vyhlazená střednice nohy + plynulé poloměry
     ctrl = [(pts[i].x, pts[i].y, pts[i].z, radii[i]) for i in range(4)]
-    samples = sample_catmull(ctrl, 4)
+    samples = sample_catmull(ctrl, 6)
     b.color_fn = fur_leg_color
     path = []
     for i, (x, y, z, r) in enumerate(samples):
@@ -609,7 +609,7 @@ def build_leg(b: Builder, side: str, front: bool, mat: int, pad_mat: int) -> Non
             "ry": r * 1.06,
             "w": chain_weights(t, names, joints, 0.14),
         })
-    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 12, s["w"]) for s in path]
+    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 14, s["w"]) for s in path]
     for a, c in zip(rings, rings[1:]):
         b.bridge(a, c, mat)
     b.cap(rings[0], path[0]["center"], path[0]["w"], mat, flip=True)
@@ -619,15 +619,15 @@ def build_leg(b: Builder, side: str, front: bool, mat: int, pad_mat: int) -> Non
     foot = pts[-1]
     w_foot = {names[-1]: 1.0}
     paw_center = foot + mathutils.Vector((0.0, -0.010, 0.008))
-    uv_sphere(b, paw_center, 0.021, 0.030, 0.016, 12, w_foot, mat, lat=6)
+    uv_sphere(b, paw_center, 0.021, 0.030, 0.016, 14, w_foot, mat, lat=7)
     for k in (-1, 0, 1):
         uv_sphere(b, paw_center + mathutils.Vector((k * 0.011, -0.021, -0.005)),
-                  0.008, 0.009, 0.008, 8, w_foot, mat, lat=5)
+                  0.008, 0.009, 0.008, 10, w_foot, mat, lat=6)
     # růžový polštářek zespodu (bílá barva = čistý materiál)
     b.color_fn = None
     pad = b.ring(paw_center + mathutils.Vector((0.0, -0.004, -0.013)),
                  mathutils.Vector((1, 0, 0)), mathutils.Vector((0, 1, 0)),
-                 0.014, 0.020, 10, w_foot)
+                 0.014, 0.020, 12, w_foot)
     b.cap(pad, paw_center + mathutils.Vector((0.0, -0.004, -0.017)), w_foot, pad_mat, flip=True)
     b.color_fn = None
 
@@ -638,7 +638,7 @@ def build_tail(b: Builder, mat: int) -> None:
     radii = [0.024, 0.021, 0.018, 0.015, 0.011, 0.006]
     joints = [0.0, 0.20, 0.41, 0.62, 0.83, 1.0]
     ctrl = [(pts[i].x, pts[i].y, pts[i].z, radii[i]) for i in range(6)]
-    samples = sample_catmull(ctrl, 6)
+    samples = sample_catmull(ctrl, 8)
     b.color_fn = fur_tail_color
 
     path = []
@@ -662,7 +662,7 @@ def build_tail(b: Builder, mat: int) -> None:
             "rx": r, "ry": r * 1.03,
             "w": chain_weights(t, names, joints, 0.09),
         })
-    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 10, s["w"]) for s in path]
+    rings = [b.ring(s["center"], s["right"], s["up"], s["rx"], s["ry"], 12, s["w"]) for s in path]
     for a, c in zip(rings, rings[1:]):
         b.bridge(a, c, mat)
     b.cap(rings[0], pts[0] + mathutils.Vector((0, -0.006, 0)), path[0]["w"], mat, flip=True)
@@ -679,15 +679,21 @@ def build_head(b: Builder, mat: int, ear_mat: int) -> None:
     # (dy, rx, rz, z_offset, weights)
     profile = [
         (0.052, 0.040, 0.040, 0.000, neck_w),
+        (0.041, 0.050, 0.047, 0.001, {"head": 0.55, "neck": 0.45}),
         (0.030, 0.058, 0.054, 0.002, {"head": 0.75, "neck": 0.25}),
+        (0.018, 0.066, 0.061, 0.002, head_w),
         (0.006, 0.073, 0.067, 0.002, head_w),
+        (-0.006, 0.076, 0.069, 0.001, head_w),
         (-0.018, 0.077, 0.069, 0.000, head_w),
+        (-0.029, 0.075, 0.067, -0.001, head_w),
         (-0.038, 0.071, 0.063, -0.002, head_w),
+        (-0.047, 0.065, 0.058, -0.003, head_w),
         (-0.054, 0.058, 0.052, -0.005, head_w),
+        (-0.061, 0.050, 0.045, -0.006, head_w),
         (-0.066, 0.042, 0.038, -0.007, head_w),
     ]
     b.color_fn = fur_head_color
-    rings = [b.ring(center + mathutils.Vector((0, dy, dz)), right, up, rx, rz, 16, w, 2.15)
+    rings = [b.ring(center + mathutils.Vector((0, dy, dz)), right, up, rx, rz, 22, w, 2.15)
              for (dy, rx, rz, dz, w) in profile]
     for a, c in zip(rings, rings[1:]):
         b.bridge(a, c, mat)
@@ -696,14 +702,16 @@ def build_head(b: Builder, mat: int, ear_mat: int) -> None:
 
     # lícní polštářky (vousky) a brada
     for sx in (1.0, -1.0):
-        uv_sphere(b, mathutils.Vector((sx * 0.019, -0.305, 0.239)),
-                  0.018, 0.011, 0.011, 10, head_w, mat, lat=5)
-    uv_sphere(b, mathutils.Vector((0.0, -0.302, 0.218)), 0.018, 0.010, 0.010, 10, head_w, mat, lat=5)
+        uv_sphere(b, mathutils.Vector((sx * 0.018, -0.303, 0.237)),
+                  0.016, 0.009, 0.009, 10, head_w, mat, lat=5)
+    uv_sphere(b, mathutils.Vector((0.0, -0.301, 0.216)), 0.016, 0.009, 0.009, 10, head_w, mat, lat=5)
+    # hřbet nosu — spojuje čumák s čelem
+    uv_sphere(b, mathutils.Vector((0.0, -0.292, 0.258)), 0.012, 0.020, 0.010, 10, head_w, mat, lat=5)
 
     # uši — ploché trojúhelníky s vnitřní růžovou plochou
     for side, sx in (("L", 1.0), ("R", -1.0)):
         base = mathutils.Vector((sx * 0.040, -0.212, 0.288))
-        tip = mathutils.Vector((sx * 0.064, -0.240, 0.368))
+        tip = mathutils.Vector((sx * 0.070, -0.242, 0.378))
         w = {f"ear_{side}": 0.9, "head": 0.1}
         d = (tip - base).normalized()
         right_e = d.cross(mathutils.Vector((0.0, 1.0, 0.0))).normalized()
@@ -712,9 +720,9 @@ def build_head(b: Builder, mat: int, ear_mat: int) -> None:
         if up_e.dot(front) < 0:
             up_e = -up_e
         rings_e = []
-        for u, rw, rt in ((0.0, 0.045, 0.020), (0.55, 0.032, 0.013), (1.0, 0.004, 0.004)):
+        for u, rw, rt in ((0.0, 0.048, 0.018), (0.55, 0.034, 0.012), (1.0, 0.004, 0.004)):
             c = base + d * ((tip - base).length * u)
-            rings_e.append(b.ring(c, right_e, up_e, rw, rt, 8, w))
+            rings_e.append(b.ring(c, right_e, up_e, rw, rt, 10, w))
         for a, c in zip(rings_e, rings_e[1:]):
             b.bridge(a, c, mat)
         b.cap(rings_e[0], base, w, mat, flip=True)
@@ -736,13 +744,13 @@ def build_details(b: Builder, fur_mat: int, eye_mat: int, pupil_mat: int,
     # oči — mandlové, dopředu, se svislou zornicí
     for sx in (1.0, -1.0):
         c = mathutils.Vector((sx * 0.034, -0.289, 0.266))
-        uv_sphere(b, c, 0.018, 0.012, 0.016, 12, head_w, eye_mat, lat=6)
+        uv_sphere(b, c, 0.018, 0.012, 0.016, 14, head_w, eye_mat, lat=7)
         uv_sphere(b, c + mathutils.Vector((sx * 0.002, -0.0115, 0.0)),
-                  0.0034, 0.0026, 0.0125, 8, head_w, pupil_mat, lat=5)
+                  0.0034, 0.0026, 0.0125, 10, head_w, pupil_mat, lat=6)
 
     # nos
-    uv_sphere(b, mathutils.Vector((0.0, -0.325, 0.245)), 0.009, 0.005, 0.0065,
-              8, head_w, nose_mat, lat=5)
+    uv_sphere(b, mathutils.Vector((0.0, -0.323, 0.244)), 0.008, 0.004, 0.0055,
+              10, head_w, nose_mat, lat=6)
 
     # fousy
     for sx in (1.0, -1.0):
