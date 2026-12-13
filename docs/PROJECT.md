@@ -48,10 +48,9 @@ src/
     hud.ts             titulky, cíl, nápověda, dialog
     menu.ts            pauza, nastavení, ovládání
     i18n/cs.ts         všechny texty hry pod klíči
-levels/
-  night-market.json    deklarativní level (boxy, props, NPC, plachta, checkpointy)
 public/
   models/cat.glb       export z Blenderu
+  levels/night-market.json  deklarativní level (boxy, props, NPC, plachta, checkpointy)
 art/blender/           zdrojové .blend soubory
 tools/blender/         skripty pro rig a export
 .github/workflows/     deploy na GitHub Pages

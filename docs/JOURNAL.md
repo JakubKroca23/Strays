@@ -159,3 +159,6 @@
 **Další krok**
 - Ruční QA na skutečném telefonu a gamepadu, změření fps na referenčním GPU.
 - Doladit mix podle poslechu, případně přidat víc ambientních vrstev.
+
+**Oprava po nasazení**
+- Produkční build neobsahoval `levels/night-market.json` (Vite kopíruje jen `public/`), takže hra na Pages hlásila 404 a nešla spustit. Level přesunut do `public/levels/`, `LEVEL_URL` zůstává relativní. Ověřeno proti živému Pages.
