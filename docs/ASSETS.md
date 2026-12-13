@@ -7,6 +7,8 @@ Pravidlo: každý asset má autora, licenci a místo použití. Nic z origináln
 | Asset | Soubor | Autor | Licence | Použití |
 |---|---|---|---|---|
 | Kočka | `art/blender/cat.blend` → `public/models/cat.glb` | vlastní, generovaná `tools/blender/build_cat.py` | vlastní | hráč (0,30 MB, 27 kostí, 10 animací) |
+| Robot prodavač | procedurální v `src/game/npc/vendor.ts` | vlastní | vlastní | NPC na trhu |
+| Plachta | procedurální v `src/game/interact/tarp.ts` | vlastní | vlastní | interakce v uličce |
 
 ## Zvuk
 

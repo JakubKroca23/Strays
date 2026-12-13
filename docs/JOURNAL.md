@@ -105,3 +105,29 @@
 **Další krok**
 - Mechaniky: mňau na NPC, škrábání, tlačení beden, interakce s nápovědou.
 - Art pass: okna, potrubí, lucerny, mokrá dlažba s odlesky.
+
+## 2026-12-13 — Session 2: interakce, NPC, i18n
+
+**Hotovo**
+- `src/ui/i18n/cs.ts`: všechny texty pod klíči, `t()` s `{proměnnými}`, `applyStaticText()` plní `data-i18n` v `index.html`. Cíle, prompty, dialog i tlačítka jdou přes něj.
+- `src/game/interact/system.ts`: registr interakcí, výběr nejbližší zóny, mňau s doslechem. Čistá logika bez Three/Rapieru, 7 testů v `tests/interact.test.ts`.
+- `src/game/interact/tarp.ts`: plachta přes průchod z uličky — tři škrábnutí, viditelné trhliny, po třetím zmizí collider a plachta spadne. První interakce ve hře.
+- `src/game/npc/vendor.ts`: robotí prodavač za stánkem — houpe se, otáčí se za kočkou, na mňau odpoví, na `E` postupně odvypráví cestu domů.
+- `levels/night-market.json`: `tarp`, `npcs`, dvě `"dynamic": true` bedny. `Level` umí dynamická tělesa a `updateDynamics()`.
+- Dotykové tlačítko „Použít“ (`E`), procedurální zvuk drápků (`AudioEngine.scratch()`), dialog v HUD s auto-hide.
+- Cíl se do roztržení plachty drží na „Proškrábej se z uličky“, pak přepne podle checkpointu.
+
+**Ověřeno**
+- Brána: `typecheck` 0 chyb, `build` ok, `vitest` 24/24.
+- Headless Chromium (playwright-core + SwiftShader): prompt u plachty, tři škrábnutí → `enabled: false`, kočka prošla z z=1,0 do z=-0,23, cíl se přepnul na trh. Mňau u robota → dialog, `E` → první replika. Dynamická bedna se posunula z z=-4,9 na -5,67.
+- Screenshoty potvrdily čitelnou plachtu (švy, lem, trhliny) i robota (hlava, hledí, anténní světlo).
+
+**Zjištění**
+- Headless SwiftShader jede 2–5 fps a `dt` je clampnutý na 0,1 s, takže animace pádu a auto-hide dialogu v testu „nedoběhnou“ — není to chyba hry, jen času.
+- Syntetický stisk klávesy kratší než 120 ms může mezi snímky propadnout; v testech držet 400 ms.
+- `zóna` interakce je vodorovná vzdálenost — u plachty i robota to sedí, ale u objektů za zdí by to chtělo ruční poloměr.
+
+**Další krok**
+- Pauza a nastavení (hlasitost, kvalita, citlivost) — chybí do M5.
+- Post-processing (bloom, SAO) a louže na dlažbě — M4/M6.
+- Mix zvuku (kroky vs. mňau vs. dialog) a QA checklist ze SPEC.

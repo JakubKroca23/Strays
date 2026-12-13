@@ -2,7 +2,7 @@
 
 Webová 3D hra o zatoulané kočce. Stylizovaný neon, třetí osoba, jeden ucelený level.
 
-**Stav:** vývoj (M1 — skelet + rig)
+**Stav:** vývoj (M5 — interakce, NPC, mechaniky)
 **Stack:** Vite + TypeScript + Three.js + Rapier
 **Jazyk hry:** čeština
 

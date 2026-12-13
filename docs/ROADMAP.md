@@ -16,38 +16,39 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 - **Hotovo, když:** kočka stojí v aréně, animace běží, build projde.
 
 ## M2 — Feel pohybu (jádro kvality)
-- [ ] controller: akcelerace, otáčení, turn-in-place
-- [ ] skok s coyote time a bufferem, variabilní výška
-- [ ] ledge grab / auto-climb
-- [ ] kamera: spring-arm, kolize, auto-recenter
-- [ ] gamepad + dotyk
+- [x] controller: akcelerace, otáčení, turn-in-place
+- [x] skok s coyote time a bufferem, variabilní výška
+- [x] ledge grab / auto-climb
+- [x] kamera: spring-arm, kolize, auto-recenter
+- [x] gamepad + dotyk
 - **Hotovo, když:** dá se 10 minut běhat po greyboxu a je to příjemné.
 
 ## M3 — Animace a juice
-- [ ] blend strom (idle→walk→trot→run, air, land)
-- [ ] footstep eventy a zvuky kroků
-- [ ] landing squash, dust particles, camera shake
-- [ ] procedurální ocas, uši, mrkání
+- [x] blend strom (idle→walk→trot→run, air, land)
+- [x] footstep eventy a zvuky kroků
+- [x] landing squash, dust particles, camera shake
+- [x] procedurální ocas, uši, mrkání
 - **Hotovo, když:** pohyb vypadá jako z traileru.
 
 ## M4 — Level a atmosféra
-- [ ] modulární kit (ulička, stánek, střecha)
-- [ ] deklarativní level `night-market.json`
-- [ ] neon, mlha, louže, stíny
-- [ ] post-processing ladění
+- [x] modulární kit (ulička, stánek, střecha) — presety v `src/game/level.ts`
+- [x] deklarativní level `night-market.json`
+- [x] neon, mlha, stíny
+- [~] mokrá dlažba s odlesky — materiál `wetStone` je, louže chybí
+- [ ] post-processing (bloom, SAO, SMAA)
 - **Hotovo, když:** level má atmosféru a drží 60 fps.
 
 ## M5 — Mechaniky a hratelnost
-- [ ] meow, škrábání, tlačení beden
-- [ ] interakce a kontextová nápověda
-- [ ] NPC robot s dialogem
-- [ ] checkpointy a save
-- [ ] menu, nastavení, titulky
+- [x] mňau (reakce NPC), škrábání (plachta), tlačení beden (dynamické)
+- [x] interakce a kontextová nápověda (E, dotykové tlačítko Použít)
+- [x] NPC robot s dialogem
+- [x] checkpointy a save
+- [~] menu, nastavení, titulky — titulky a win obrazovka ano, pauza/nastavení chybí
 - **Hotovo, když:** level jde dohrát od začátku do konce.
 
 ## M6 — Polish a QA
-- [ ] optimalizace podle budgetu
-- [ ] mobil a dotyk
+- [ ] optimalizace podle budgetu (Rapier WASM ~1,86 MB gzip)
+- [x] mobil a dotyk
 - [ ] finální zvuk a mix
 - [ ] QA checklist ze SPEC
 - [ ] deploy (static hosting)

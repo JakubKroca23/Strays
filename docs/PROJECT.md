@@ -8,7 +8,7 @@
 | 3D | Three.js (r18x) | nejlepší poměr síla/velikost pro web |
 | fyzika | Rapier 3D (WASM, compat) | kinematický character controller, stabilní |
 | kamera kolize | three-mesh-bvh | rychlé raycasty proti levelu |
-| post-processing | Three.js EffectComposer (SAO, bloom, SMAA) | neonová atmosféra |
+| post-processing | zatím žádný — ACES tone mapping + FogExp2 | bloom/SAO/SMAA až v M6 |
 | testy | Vitest | čistá logika bez WebGL |
 | UI | DOM overlay + CSS | žádný framework v herní smyčce |
 
@@ -16,39 +16,39 @@
 
 ```
 src/
-  main.ts              bootstrap, canvas, quality detection
+  main.ts              bootstrap, canvas, quality detection, propojení systémů
   core/
     config.ts          všechny konstanty a barvy
     loop.ts            fixní krok 1/60 + interpolace
     input.ts           klávesnice, myš, gamepad, dotyk
-    assets.ts          loader (GLTF, audio) s progressem
-    audio.ts           WebAudio, 3D pozicovaný zvuk
+    touch.ts           plovoucí joystick a tlačítka (Skok/Běh/Použít/Mňau)
+    quality.ts         odhad GPU → tier low/high
+    audio.ts           WebAudio, procedurální zvuky
     save.ts            localStorage, verze schématu
     math.ts            čisté pomocné funkce (testované)
     debug.ts           dev overlay, jen v DEV
+    diag.ts            diagnostika na obrazovce (?diag=1)
   game/
-    world.ts           načtení levelu, collidery, objekty
-    level.ts           deklarativní level (JSON → objekty)
+    level.ts           deklarativní level (JSON → objekty, collidery, dynamické bedny)
+    fx.ts              prach při dopadu
     cat/
       controller.ts    pohyb, skok, stavový automat
       animator.ts      AnimationMixer, blendy, footstep eventy
-      stats.ts         rychlosti, laditelné konstanty
+      placeholder.ts   náhradní kočka, když chybí glb
     camera/
       rig.ts           spring-arm, kolize, auto-recenter
     interact/
-      system.ts        detekce a spouštění interakcí
-      actions.ts       meow, škrábání, tlačení
+      system.ts        registr interakcí, výběr cíle, mňau (čistá logika)
+      tarp.ts          plachta přes průchod — tři škrábnutí a spadne
     npc/
-      robot.ts         jednoduchý NPC s dialogem
+      vendor.ts        robotí prodavač s dialogem a reakcí na mňau
   ui/
-    hud.ts             titulky, cíl, nápověda
-    menu.ts            hlavní menu, nastavení, pauza
-    i18n/cs.ts         všechny texty
+    hud.ts             titulky, cíl, nápověda, dialog
+    i18n/cs.ts         všechny texty hry pod klíči
 levels/
-  night-market.json    deklarativní level
+  night-market.json    deklarativní level (boxy, props, NPC, plachta, checkpointy)
 public/
   models/cat.glb       export z Blenderu
-  audio/               CC0 zvuky
 art/blender/           zdrojové .blend soubory
 tools/blender/         skripty pro rig a export
 tests/                 vitest
@@ -104,6 +104,14 @@ root
 - Character controller je kinematický (Rapier `KinematicCharacterController`): autostep 0,35 m, max slope 50°, snap-to-ground 0,4 m.
 - Kočka je kapsle r=0,12 m, výška 0,45 m, střed 0,22 m nad zemí.
 - Všechny herní objekty mají collider; dekorace jen vizuál.
+
+## Interakce
+
+- Každý interaktivní objekt je zóna (pozice, poloměr, svislá tolerance) registrovaná v `InteractSystem`; výběr cíle je čistá funkce `chooseTarget` testovaná v `tests/interact.test.ts`.
+- HUD ukazuje `prompt` aktuálního cíle. `E` (gamepad X, dotykové „Použít“) spustí `interact()`, `Q` spustí mňau, které se šíří k objektům s `hearing > 0` (robot prodavač zareaguje).
+- Plachta v průchodu z uličky: tři škrábnutí → collider se odstraní a plachta spadne; je to první interakce, kterou hra učí.
+- Dynamické bedny odtlačí sám character controller (`setApplyImpulsesToDynamicBodies`, `CAT.mass`), vizuál se srovnává v `Level.updateDynamics()`; spící tělesa se přeskakují.
+- Všechny texty (cíle, prompty, dialogy, tlačítka) jsou klíče v `src/ui/i18n/cs.ts`.
 
 ## Výkon
 

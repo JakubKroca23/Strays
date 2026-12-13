@@ -4,6 +4,22 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
 ---
 
+## ADR-0009 — Plachta jako první brána učí interakci, bedny jsou dynamické
+**Datum:** 2026-12-13
+**Kontext:** M5 potřebuje mechaniky mňau, škrábání a tlačení. Hra nemá textový tutoriál a hráč musí sám přijít na to, že `E` něco dělá.
+**Rozhodnutí:** Průchod z uličky na trh visí plachtou. Kočka ji na `E` třikrát rozškrábe (animace `scratch`, procedurální zvuk, tmavé trhliny), collider se odstraní a plachta spadne. Cíl „Proškrábej se z uličky“ na ni upozorní. Dvě bedny na trhu jsou dynamická tělesa, která odtlačí character controller kočky (`CAT.mass = 4 kg`).
+**Důsledky:** Interakce se učí v bezpečné uličce, ne až uprostřed trhu. SPEC se rozšířil: ulička učí i první interakci. Tlačení je „zdarma“ díky Rapieru, ale bedny nejdou do statického BVH — kamera přes ně neklouže (jsou nízké, nevadí).
+
+---
+
+## ADR-0008 — Interakce jsou proximitní zóny, ne raycast
+**Datum:** 2026-12-13
+**Kontext:** Kočka je nízká, kamera je třetí osoba a raycast ze středu obrazovky by mířil nad hlavu. Hráč navíc musí vidět, co může udělat, i když se dívá jinam.
+**Rozhodnutí:** `InteractSystem` drží seznam zón (pozice, poloměr, svislá tolerance) a každý fyzikální krok vybere nejbližší povolenou. Výběr je čistá funkce bez alokací, testovaná ve `tests/interact.test.ts`. Mňau má vlastní dosah (`hearing`) a reagují na něj jen objekty, které ho mají.
+**Důsledky:** Žádné paprsky, žádné alokace ve smyčce, funguje to i na dotyku a gamepadu. Cílem nejde projít skrz zeď (zóna je jen vodorovná vzdálenost), ale level je navržený tak, aby se zóny nepřekrývaly přes překážky.
+
+---
+
 ## ADR-0007 — Kočka je generovaná parametricky, ne rigovaná z cizího meshe
 **Datum:** 2026-12-01
 **Kontext:** Rig zdrojového modelu z `~/blender-cat` se rozpadal. Příčina není v algoritmu vah, ale v geometrii: nohy srostlé s tělem bez přechodu, dvě díry v meshi, tlapky modelované pod koncem nohy a téměř rovná kolena v rest póze.

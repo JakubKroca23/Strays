@@ -18,8 +18,8 @@ Tři zóny v jednom souvislém prostoru:
 
 | Zóna | Co učí | Obsah |
 |---|---|---|
-| **Ulička** | chůze, běh, skok, kamera | tutorial bez textu, první checkpoint |
-| **Trh** | interakce, lezení, NPC | stánky, bedny, robotí prodavač, kočka na útěku |
+| **Ulička** | chůze, běh, skok, kamera, první interakce | tutorial bez textu, plachta k rozškrábání, první checkpoint |
+| **Trh** | interakce, lezení, NPC, tlačení | stánky, dynamické bedny, robotí prodavač |
 | **Střechy** | skoky přes mezery, finále | vede k závěrečné scéně (najdeš člověka) |
 
 Cíl: dostat se z uličky na střechy a najít člověka.
