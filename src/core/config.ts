@@ -117,7 +117,11 @@ export const COLORS = {
   robotWarm: 0x1a1008,
 } as const
 
-/** Hlasitost klipů před master gainem. Špičky one-shotů jsou srovnané na cca −10 dBFS. */
+/**
+ * Hlasitost klipů před master gainem.
+ * One-shoty (mňau, dopad, …) ~ −10 dBFS; kroky ~ −16 dBFS a tišší gain,
+ * ať pod meowem i ambientem neskládají do smyčky.
+ */
 export const AUDIO = {
   meow: 0.85,
   land: 0.8,
@@ -126,10 +130,17 @@ export const AUDIO = {
   click: 0.4,
   ambient: 0.9,
   step: {
-    stone: 0.55,
-    metal: 0.4,
-    wood: 0.5,
+    stone: 0.28,
+    metal: 0.2,
+    wood: 0.24,
   },
+  /** intenzita kroku: min + span * clamp(speed/sprint) */
+  stepIntensityMin: 0.35,
+  stepIntensitySpan: 0.4,
+  /** náhodný rozptyl playbackRate u kroku (méně strojový sampl) */
+  stepRateJitter: 0.06,
+  /** max délka přehrání kroku (s), zbytek klipu se ořízne fadeem */
+  stepMaxDuration: 0.16,
   /** one-shot hlasy, založené jednou v AudioEngine.start() */
   voices: 8,
 } as const

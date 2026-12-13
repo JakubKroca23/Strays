@@ -20,6 +20,20 @@ const STEP_URL: Record<Surface, string> = {
   wood: 'audio/step-wood.mp3',
 }
 
+/** Gain a rate kroku z intenzity 0–1 (bez alokací, čistá funkce). */
+export function stepPlayback(intensity: number, surface: Surface, rand = Math.random): {
+  gain: number
+  rate: number
+} {
+  const t = Math.min(1, Math.max(0, intensity))
+  const k = AUDIO.stepIntensityMin + AUDIO.stepIntensitySpan * t
+  const jitter = AUDIO.stepRateJitter
+  return {
+    gain: AUDIO.step[surface] * k,
+    rate: 1 - jitter + rand() * jitter * 2,
+  }
+}
+
 export class AudioEngine {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
@@ -95,8 +109,8 @@ export class AudioEngine {
   }
 
   footstep(intensity: number, surface: Surface = 'stone'): void {
-    const k = 0.55 + 0.45 * Math.min(1, Math.max(0, intensity))
-    this.play(this.steps[surface], AUDIO.step[surface] * k, 0.96 + Math.random() * 0.08)
+    const { gain, rate } = stepPlayback(intensity, surface)
+    this.play(this.steps[surface], gain, rate, AUDIO.stepMaxDuration)
   }
 
   land(impact: number): void {
@@ -142,7 +156,12 @@ export class AudioEngine {
     this.ambientSrc = src
   }
 
-  private play(buffer: AudioBuffer | null, loudness: number, rate: number): void {
+  private play(
+    buffer: AudioBuffer | null,
+    loudness: number,
+    rate: number,
+    maxDuration = 0,
+  ): void {
     const ctx = this.ctx
     const count = this.voices.length
     if (!ctx || !buffer || count === 0) return
@@ -161,9 +180,25 @@ export class AudioEngine {
     const src = ctx.createBufferSource()
     src.buffer = buffer
     src.playbackRate.value = rate
-    voice.gain.gain.value = loudness
+
+    const now = ctx.currentTime
+    const g = voice.gain.gain
+    g.cancelScheduledValues(now)
+    g.setValueAtTime(0, now)
+    const attack = 0.008
+    g.linearRampToValueAtTime(loudness, now + attack)
+
+    const dur =
+      maxDuration > 0 ? Math.min(buffer.duration / rate, maxDuration) : buffer.duration / rate
+    const fade = Math.min(0.04, dur * 0.35)
+    if (fade > 0 && dur > attack + fade) {
+      g.setValueAtTime(loudness, now + dur - fade)
+      g.linearRampToValueAtTime(0.0001, now + dur)
+    }
+
     src.connect(voice.gain)
-    src.start()
+    src.start(now)
+    if (maxDuration > 0) src.stop(now + dur)
     voice.src = src
   }
 

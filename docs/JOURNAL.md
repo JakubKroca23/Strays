@@ -311,3 +311,16 @@
 
 **Další krok**
 - Ručně projít skoky mezi střechami na náspu (mezery jsou kolem 1,6 m).
+
+## 2026-12-13 — Session 12: tišší kroky
+
+**Proč**
+- Jakub: kroky jsou strašně hlasité a nepřirozené (překryvy 0,5 s klipů, špičky jako mňau).
+
+**Hotovo**
+- Nové ElevenLabs klipy stone/metal/wood (flow `jVE9MPo5Nv3CaLPv4hHY`), oříznuté a ~ −16 dBFS.
+- `AUDIO.step` gain dolů vs meow/ambient; měkká intenzita, rate jitter, krátký fade + strop délky; max 1 krok za frame.
+- ADR-0020, ASSETS aktualizované.
+
+**Ověřeno**
+- `npm run typecheck`, `npm run build`, `npx vitest run` (42/42, včetně `stepPlayback`).
