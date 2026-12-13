@@ -1,7 +1,7 @@
 """Připraví Vuena kočku (CC0) pro hru: jen LOD0, přejmenované klipy.
 
   flatpak run org.blender.Blender --background --python prepare_vuena.py -- \
-    art/vendor/vuena/animal_cat.glb public/models/cat.glb
+    art/vendor/vuena/animal_cat.glb public/models/cat_vuena.glb
 """
 
 import os

@@ -28,6 +28,7 @@ import { TarpGate } from './game/interact/tarp'
 import { Vendor } from './game/npc/vendor'
 
 const CAT_MODEL_URL = 'models/cat.glb'
+const CAT_MODEL_VUENA = 'models/cat_vuena.glb'
 const CAT_MODEL_PROCEDURAL = 'models/cat_procedural.glb'
 const LEVEL_URL = 'levels/night-market.json'
 
@@ -52,8 +53,12 @@ async function main(): Promise<void> {
   await RAPIER.init()
 
   const params = new URLSearchParams(window.location.search)
-  const proceduralCat = params.get('cat') === 'procedural'
-  const catModelUrl = proceduralCat ? CAT_MODEL_PROCEDURAL : CAT_MODEL_URL
+  const catKind = params.get('cat')
+  const proceduralCat = catKind === 'procedural'
+  const vuenaCat = catKind === 'vuena'
+  const catModelUrl = proceduralCat ? CAT_MODEL_PROCEDURAL : vuenaCat ? CAT_MODEL_VUENA : CAT_MODEL_URL
+  const catScale = proceduralCat ? 1 : vuenaCat ? 0.8 : 1.3
+  const catYaw = vuenaCat || proceduralCat ? Math.PI : Math.PI / 2
   const settings = loadSettings()
 
   const renderer = new THREE.WebGLRenderer({
@@ -207,8 +212,8 @@ async function main(): Promise<void> {
       }
     })
     const holder = new THREE.Group()
-    holder.rotation.y = Math.PI
-    holder.scale.setScalar(proceduralCat ? 1 : 0.8)
+    holder.rotation.y = catYaw
+    holder.scale.setScalar(catScale)
     holder.add(model)
     catRoot.add(holder)
     animator = new CatAnimator(model, gltf.animations)
