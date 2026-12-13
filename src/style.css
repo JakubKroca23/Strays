@@ -60,6 +60,10 @@ body {
   pointer-events: none;
 }
 
+#title-screen.hidden #play {
+  pointer-events: none;
+}
+
 #title-screen h1 {
   margin: 0;
   font-size: clamp(3rem, 12vw, 7rem);
@@ -379,6 +383,148 @@ body.playing .touch {
 
 #win button:hover {
   background: rgba(71, 242, 208, 0.16);
+}
+
+/* --- pauza a nastavení ---------------------------------------------------- */
+
+#pause {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(8, 7, 15, 0.62), rgba(8, 7, 15, 0.96));
+  pointer-events: auto;
+  animation: fadeIn 0.25s ease;
+}
+
+#pause[hidden] {
+  display: none;
+}
+
+#pause h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 7vw, 3.2rem);
+  font-weight: 200;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 0 24px rgba(176, 108, 255, 0.35);
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(18rem, 72vw);
+}
+
+#pause button {
+  appearance: none;
+  border: 1px solid rgba(71, 242, 208, 0.4);
+  background: rgba(71, 242, 208, 0.05);
+  color: var(--ink);
+  padding: 0.7rem 1.4rem;
+  font: inherit;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.18s ease;
+}
+
+#pause button:hover,
+#pause button:focus-visible {
+  background: rgba(71, 242, 208, 0.14);
+  outline: none;
+}
+
+#settings-panel,
+#controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(26rem, 84vw);
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(71, 242, 208, 0.2);
+  border-radius: 2px;
+  background: rgba(8, 7, 15, 0.72);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+#settings-panel[hidden],
+#controls-panel[hidden] {
+  display: none;
+}
+
+#settings-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+#settings-panel input[type='range'] {
+  width: 100%;
+  accent-color: var(--neon);
+}
+
+#settings-panel select {
+  padding: 0.35rem;
+  border: 1px solid rgba(71, 242, 208, 0.35);
+  border-radius: 2px;
+  background: rgba(8, 7, 15, 0.9);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+#settings-panel .note {
+  margin: 0;
+  color: rgba(154, 146, 181, 0.75);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+#controls-panel p {
+  margin: 0;
+}
+
+#pause-btn {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.4rem;
+  z-index: 31;
+  pointer-events: auto;
+  appearance: none;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(71, 242, 208, 0.32);
+  border-radius: 2px;
+  background: rgba(8, 7, 15, 0.45);
+  color: var(--dim);
+  font: inherit;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#pause-btn:hover {
+  background: rgba(71, 242, 208, 0.12);
+  color: var(--ink);
+}
+
+.touch-mode #pause-btn {
+  top: auto;
+  bottom: 1rem;
+  right: 1rem;
 }
 
 @keyframes fadeIn {

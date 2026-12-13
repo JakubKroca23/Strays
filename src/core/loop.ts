@@ -40,8 +40,8 @@ export class Loop {
     if (!this.running) return
     this.rafId = requestAnimationFrame(this.tick)
 
-    // clamp proti skokům při přepnutí tabu
-    const frameDt = Math.min((now - this.lastTime) / 1000, 0.1)
+    // clamp proti skokům při přepnutí tabu (a proti zápornému prvnímu snímku)
+    const frameDt = Math.min(Math.max((now - this.lastTime) / 1000, 0), 0.1)
     this.lastTime = now
     this.accumulator += frameDt
 

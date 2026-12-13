@@ -29,6 +29,42 @@
           <div id="prompt" hidden></div>
           <div id="dialog" hidden></div>
           <div id="hint"></div>
+          <button id="pause-btn" type="button" data-i18n="pause.pauseButton"></button>
+        </div>
+
+        <div id="pause" hidden>
+          <h2 data-i18n="pause.title"></h2>
+          <div class="pause-actions">
+            <button id="resume" type="button" data-i18n="pause.resume"></button>
+            <button id="settings-toggle" type="button" aria-expanded="false" data-i18n="pause.settings"></button>
+            <button id="controls-toggle" type="button" aria-expanded="false" data-i18n="pause.controls"></button>
+            <button id="restart" type="button" data-i18n="pause.restart"></button>
+          </div>
+
+          <div id="settings-panel" hidden>
+            <label>
+              <span data-i18n="settings.volume"></span>
+              <input id="volume" type="range" min="0" max="100" step="1" />
+            </label>
+            <label>
+              <span data-i18n="settings.sensitivity"></span>
+              <input id="sensitivity" type="range" min="30" max="200" step="5" />
+            </label>
+            <label>
+              <span data-i18n="settings.quality"></span>
+              <select id="quality">
+                <option value="auto" data-i18n="settings.quality.auto"></option>
+                <option value="low" data-i18n="settings.quality.low"></option>
+                <option value="high" data-i18n="settings.quality.high"></option>
+              </select>
+            </label>
+            <p class="note" data-i18n="settings.note"></p>
+          </div>
+
+          <div id="controls-panel" hidden>
+            <p data-i18n="controls.keyboard"></p>
+            <p data-i18n="controls.gamepad"></p>
+          </div>
         </div>
       </div>
     </div>

@@ -13,6 +13,9 @@ export class CameraRig {
   yaw = 0
   pitch = 0.22
 
+  /** násobek citlivosti z nastavení (1 = výchozí) */
+  sensitivity = 1
+
   private currentDistance: number = CAMERA.distance
   private shake = 0
   private shakeTime = 0
@@ -54,8 +57,12 @@ export class CameraRig {
     const lookMagnitude = Math.abs(input.lookX) + Math.abs(input.lookY)
     this.restLookTime = lookMagnitude > 1 ? 0 : this.restLookTime + dt
 
-    this.yaw -= input.lookX * CAMERA.sensitivity
-    this.pitch = clamp(this.pitch + input.lookY * CAMERA.sensitivity, CAMERA.minPitch, CAMERA.maxPitch)
+    this.yaw -= input.lookX * CAMERA.sensitivity * this.sensitivity
+    this.pitch = clamp(
+      this.pitch + input.lookY * CAMERA.sensitivity * this.sensitivity,
+      CAMERA.minPitch,
+      CAMERA.maxPitch,
+    )
 
     // když hráč nic nenatočí a kočka běží, kamera se plynule srovná za ni
     if (speed > 0.8 && this.restLookTime > 1.0) {

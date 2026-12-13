@@ -11,6 +11,7 @@ export interface MaterialDef {
   metalness?: number
   emissive?: number
   emissiveIntensity?: number
+  opacity?: number
 }
 
 export interface BoxDef {
@@ -34,6 +35,7 @@ export type PropKind =
   | 'pipe'
   | 'planter'
   | 'bench'
+  | 'puddle'
 
 export interface PropDef {
   kind: PropKind
@@ -44,6 +46,8 @@ export interface PropDef {
   mat?: string
   /** dynamická bedna, kterou kočka odtlačí (jen `crate`) */
   dynamic?: boolean
+  /** měřítko pro louži (jen `puddle`) */
+  size?: number
 }
 
 export interface TarpDef {
@@ -120,6 +124,8 @@ const MATERIALS: Record<string, MaterialDef> = {
   neonViolet: { color: 0x120a1e, emissive: 0xb06cff, emissiveIntensity: 1.1 },
   neonWarm: { color: 0x1a0f08, emissive: 0xff9d5c, emissiveIntensity: 1.0 },
   goal: { color: 0x0a1a16, emissive: 0x47f2d0, emissiveIntensity: 1.8 },
+  puddle: { color: 0x1b2236, roughness: 0.03, metalness: 0, opacity: 0.55 },
+  bulb: { color: 0x1a1208, emissive: 0xffb877, emissiveIntensity: 3 },
 }
 
 interface DynamicProp {
@@ -152,6 +158,7 @@ export class Level {
     for (const p of data.props) this.addProp(p)
     for (const l of data.lights) this.addLight(l)
     this.buildCollisionMesh()
+    this.mergeStaticMeshes()
   }
 
   private setupLights(data: LevelData, quality: 'low' | 'high'): void {
@@ -196,6 +203,8 @@ export class Level {
       metalness: def.metalness ?? 0.05,
       emissive: def.emissive ?? 0x000000,
       emissiveIntensity: def.emissiveIntensity ?? 1,
+      transparent: def.opacity !== undefined && def.opacity < 1,
+      opacity: def.opacity ?? 1,
     })
     this.materials.set(name, mat)
     return mat
@@ -294,14 +303,7 @@ export class Level {
       }
       case 'lamp': {
         this.propBox(def.x, y + 1.6, def.z, 0.08, 3.2, 0.08, 'darkMetal', 0, false)
-        const bulb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.12, 10, 8),
-          new THREE.MeshStandardMaterial({
-            color: 0x1a1208,
-            emissive: 0xffb877,
-            emissiveIntensity: 3,
-          }),
-        )
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), this.material('bulb'))
         bulb.position.set(def.x, y + 3.2, def.z)
         this.scene.add(bulb)
         const light = new THREE.PointLight(0xffb877, 34, 11, 2)
@@ -325,6 +327,18 @@ export class Level {
         this.propBox(def.x, y + 0.22, def.z, 1.6, 0.12, 0.45, 'wood', rot)
         this.propBox(def.x, y + 0.12, def.z, 1.4, 0.24, 0.35, 'darkMetal', rot, false)
         break
+      case 'puddle': {
+        const size = def.size ?? 1
+        const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 24), this.material('puddle'))
+        puddle.rotation.x = -Math.PI / 2
+        puddle.rotation.z = rot
+        puddle.position.set(def.x, y + 0.012, def.z)
+        puddle.scale.set(size * 1.35, size, 1)
+        puddle.receiveShadow = true
+        puddle.castShadow = false
+        this.scene.add(puddle)
+        break
+      }
     }
   }
 
@@ -348,6 +362,7 @@ export class Level {
     mesh.position.set(def.x, y, def.z)
     mesh.castShadow = true
     mesh.receiveShadow = true
+    mesh.userData.dynamic = true
     this.scene.add(mesh)
 
     const body = this.world.createRigidBody(
@@ -374,6 +389,60 @@ export class Level {
       const r = item.body.rotation()
       item.mesh.position.set(t.x, t.y, t.z)
       item.mesh.quaternion.set(r.x, r.y, r.z, r.w)
+    }
+  }
+
+  /**
+   * Statické props a boxy sdílejí materiály, takže je sloučíme do jednoho
+   * meshe na materiál. Draw callů je pak řádově méně (SPEC: < 150).
+   * Dynamické bedny a světla zůstávají stranou.
+   */
+  private mergeStaticMeshes(): void {
+    interface Group {
+      material: THREE.Material
+      castShadow: boolean
+      geometries: THREE.BufferGeometry[]
+    }
+    const groups = new Map<string, Group>()
+    const originals: THREE.Mesh[] = []
+
+    for (const child of this.scene.children) {
+      if (!(child instanceof THREE.Mesh)) continue
+      if (child.userData.dynamic === true) continue
+      const material = Array.isArray(child.material) ? null : child.material
+      if (!material) continue
+      child.updateMatrix()
+      const cloned = child.geometry.clone().applyMatrix4(child.matrix)
+      const key = `${material.uuid}|${child.castShadow ? 1 : 0}`
+      const group = groups.get(key)
+      if (group) group.geometries.push(cloned)
+      else
+        groups.set(key, {
+          material,
+          castShadow: child.castShadow,
+          geometries: [cloned],
+        })
+      originals.push(child)
+    }
+
+    for (const mesh of originals) {
+      this.scene.remove(mesh)
+      mesh.geometry.dispose()
+    }
+
+    for (const group of groups.values()) {
+      const merged =
+        group.geometries.length === 1
+          ? group.geometries[0]
+          : mergeGeometries(group.geometries, false)
+      if (!merged) continue
+      const mesh = new THREE.Mesh(merged, group.material)
+      mesh.castShadow = group.castShadow
+      mesh.receiveShadow = true
+      this.scene.add(mesh)
+      if (group.geometries.length > 1) {
+        for (const geometry of group.geometries) geometry.dispose()
+      }
     }
   }
 

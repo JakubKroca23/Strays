@@ -19,7 +19,10 @@ import { CatAnimator } from './game/cat/animator'
 import { createDebugCat } from './game/cat/placeholder'
 import { CameraRig } from './game/camera/rig'
 import { Hud } from './ui/hud'
+import { PauseMenu } from './ui/menu'
 import { applyStaticText, t, type TextKey } from './ui/i18n/cs'
+import { loadSettings, saveSettings } from './core/settings'
+import { PostFX } from './core/post'
 import { InteractSystem } from './game/interact/system'
 import { TarpGate } from './game/interact/tarp'
 import { Vendor } from './game/npc/vendor'
@@ -47,12 +50,15 @@ async function main(): Promise<void> {
   applyStaticText()
   await RAPIER.init()
 
+  const params = new URLSearchParams(window.location.search)
+  const settings = loadSettings()
+
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: 'high-performance',
   })
-  const quality = detectQuality(renderer)
+  const quality = detectQuality(renderer, settings.quality)
   renderer.setPixelRatio(quality === 'low' ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2))
   renderer.setSize(window.innerWidth, window.innerHeight, false)
   renderer.shadowMap.enabled = true
@@ -69,6 +75,14 @@ async function main(): Promise<void> {
   const rig = new CameraRig(window.innerWidth / window.innerHeight)
   rig.setCollisionGeometry(level.bvh)
   rig.reset(cat.x, cat.y, cat.z, level.spawn.yaw)
+  rig.sensitivity = settings.sensitivity
+
+  const post = new PostFX(
+    renderer,
+    level.scene,
+    rig.camera,
+    params.has('nopost') ? 'low' : quality,
+  )
 
   const catRoot = new THREE.Group()
   catRoot.rotation.order = 'YXZ'
@@ -95,6 +109,7 @@ async function main(): Promise<void> {
   }
 
   const audio = new AudioEngine()
+  audio.setVolume(settings.volume)
   const dust = new DustFX(level.scene)
   const progress = loadProgress()
 
@@ -105,22 +120,70 @@ async function main(): Promise<void> {
   let animator: CatAnimator | null = null
   let modelOffsetY = -CAT.height / 2
 
+  const restart = (): void => {
+    clearProgress()
+    window.location.reload()
+  }
+
   const hud = new Hud(
     () => startGame(),
-    () => {
-      clearProgress()
-      window.location.reload()
-    },
+    restart,
+    () => pauseGame(),
   )
 
+  const menu = new PauseMenu(settings, {
+    onResume: () => resumeGame(),
+    onRestart: restart,
+    onVolume: (value) => {
+      audio.setVolume(value)
+      settings.volume = value
+      saveSettings(settings)
+    },
+    onSensitivity: (value) => {
+      rig.sensitivity = value
+      settings.sensitivity = value
+      saveSettings(settings)
+    },
+    onQuality: (value) => {
+      settings.quality = value
+      saveSettings(settings)
+    },
+  })
+
   function startGame(): void {
+    menu.hide()
     hud.hideTitle()
+    hud.setHudVisible(true)
     playing = true
     document.body.classList.add('playing')
     try {
       input.requestLock()
     } catch {
       /* bez pointer locku se hraje taky */
+    }
+    void audio.start()
+  }
+
+  function pauseGame(): void {
+    if (!playing || finished) return
+    playing = false
+    document.body.classList.remove('playing')
+    hud.setPrompt(null)
+    hud.setHudVisible(false)
+    menu.show()
+    if (input.isLocked) input.releaseLock()
+  }
+
+  function resumeGame(): void {
+    if (!menu.visible) return
+    menu.hide()
+    hud.setHudVisible(true)
+    playing = true
+    document.body.classList.add('playing')
+    try {
+      input.requestLock()
+    } catch {
+      /* mobil pointer lock nemá */
     }
     void audio.start()
   }
@@ -165,10 +228,13 @@ async function main(): Promise<void> {
         audio.land(0.5)
         rig.addShake(0.25)
         dust.burst(tarpDef.x, 0.35, tarpDef.z, 0.6, 1.5)
+        progress.tarpTorn = true
+        saveProgress(progress)
         updateObjective()
       },
     })
     interact.add(tarp.item)
+    if (progress.tarpTorn) tarp.openSilently()
   }
 
   for (const def of data.npcs ?? []) {
@@ -188,9 +254,11 @@ async function main(): Promise<void> {
     level.checkpoints.find((c) => c.id === progress.checkpoint) ?? null
   let objectiveKey = checkpoint?.id ?? 'none'
 
-  /** Dokud visí plachta, cíl je jasný: proškrábat se z uličky. */
+  /** Dokud visí plachta před námi, cíl je jasný: proškrábat se z uličky. */
   function updateObjective(): void {
-    const key = tarp && tarp.item.enabled ? 'none' : objectiveKey
+    const tarpActive = tarp !== null && tarp.item.enabled
+    const pastTarp = checkpoint !== null && tarp !== null && checkpoint.z < tarp.item.z
+    const key = tarpActive && !pastTarp ? 'none' : objectiveKey
     hud.setObjective(t(OBJECTIVES[key] ?? 'objective.none'))
   }
   updateObjective()
@@ -215,7 +283,12 @@ async function main(): Promise<void> {
     playing = false
     document.body.classList.remove('playing')
     input.releaseLock()
-    saveProgress({ checkpoint: checkpoint?.id ?? null, elapsed, completed: true })
+    saveProgress({
+      checkpoint: checkpoint?.id ?? null,
+      elapsed,
+      completed: true,
+      tarpTorn: progress.tarpTorn,
+    })
     const total = Math.round(elapsed)
     const mm = Math.floor(total / 60)
     const ss = String(total % 60).padStart(2, '0')
@@ -224,13 +297,18 @@ async function main(): Promise<void> {
   }
 
   const scratchPos = { x: 0, y: 0, z: 0 }
-  const params = new URLSearchParams(window.location.search)
   const debug = params.has('debug') ? new DebugOverlay() : null
 
   let fps = 60
 
   const loop = new Loop(
-    () => input.poll(),
+    () => {
+      input.poll()
+      if (input.pausePressed) {
+        if (menu.visible) resumeGame()
+        else pauseGame()
+      }
+    },
     (dt) => {
       if (!playing) return
       cat.fixedUpdate(dt, input, rig.yaw, input.walk)
@@ -302,9 +380,8 @@ async function main(): Promise<void> {
         if (near(level.goal, scratchPos.x, scratchPos.y, scratchPos.z)) finish()
       }
 
-      renderer.render(level.scene, rig.camera)
+      post.render()
       fps = fps * 0.9 + (1 / Math.max(dt, 1e-4)) * 0.1
-
       debug?.update(dt, renderer, [
         `pos ${cat.x.toFixed(2)} ${cat.y.toFixed(2)} ${cat.z.toFixed(2)}`,
         `speed ${cat.speed.toFixed(2)}  ${cat.motion}  grounded ${cat.grounded ? 'y' : 'n'}`,
@@ -316,6 +393,7 @@ async function main(): Promise<void> {
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight, false)
     rig.resize(window.innerWidth / window.innerHeight)
+    post.setSize(window.innerWidth, window.innerHeight)
   })
 
   let hadLock = false
@@ -327,16 +405,14 @@ async function main(): Promise<void> {
     }
     if (hadLock && playing) {
       hadLock = false
-      playing = false
-      document.body.classList.remove('playing')
-      hud.showTitle()
-      hud.setPlayLabel(t('common.continue'))
+      pauseGame()
     }
   })
 
   // vývojové přepínače pro screenshoty a testování
   if (params.has('autoplay')) {
     hud.hideTitle()
+    hud.setHudVisible(true)
     playing = true
     document.body.classList.add('playing')
   }
@@ -372,7 +448,23 @@ async function main(): Promise<void> {
 
   if (import.meta.env.DEV) {
     Object.assign(window, {
-      __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input, interact, tarp, vendors },
+      __strays: {
+        renderer,
+        level,
+        cat,
+        rig,
+        physics,
+        audio,
+        dust,
+        touch,
+        input,
+        interact,
+        tarp,
+        vendors,
+        post,
+        menu,
+        settings,
+      },
     })
   }
 }

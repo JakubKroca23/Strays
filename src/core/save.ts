@@ -4,11 +4,13 @@ export interface Progress {
   checkpoint: string | null
   elapsed: number
   completed: boolean
+  /** plachta už je roztržená — po reloadu se neobnoví */
+  tarpTorn: boolean
 }
 
 const KEY = 'strays.progress.v1'
 
-const EMPTY: Progress = { checkpoint: null, elapsed: 0, completed: false }
+const EMPTY: Progress = { checkpoint: null, elapsed: 0, completed: false, tarpTorn: false }
 
 export function loadProgress(): Progress {
   try {
@@ -19,6 +21,7 @@ export function loadProgress(): Progress {
       checkpoint: typeof parsed.checkpoint === 'string' ? parsed.checkpoint : null,
       elapsed: typeof parsed.elapsed === 'number' ? parsed.elapsed : 0,
       completed: parsed.completed === true,
+      tarpTorn: parsed.tarpTorn === true,
     }
   } catch {
     return { ...EMPTY }

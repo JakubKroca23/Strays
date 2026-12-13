@@ -129,6 +129,17 @@ export class TarpGate {
     this.onTorn()
   }
 
+  /** Tiché otevření při načtení uložené hry — bez animace a zvuku. */
+  openSilently(): void {
+    if (!this.item.enabled) return
+    this.scratches = SCRATCHES_TO_TEAR
+    for (const tear of this.tears) tear.visible = true
+    this.item.enabled = false
+    this.world.removeRigidBody(this.body)
+    this.pivot.visible = false
+    this.fallTimer = -1
+  }
+
   /** Animace pádu. Volá se každý snímek; po dopadu se schová. */
   update(dt: number): void {
     if (this.fallTimer < 0) return

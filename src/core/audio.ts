@@ -53,7 +53,51 @@ export class AudioEngine {
     this.ctx = ctx
     this.master = master
     this.noise = buffer
+    this.startAmbience(ctx, master)
     if (ctx.state === 'suspended') await ctx.resume()
+  }
+
+  /**
+   * Tichý podkres: hnědý šum (déšť/vítr) a nízký tón města.
+   * Drží atmosféru i ve chvíli, kdy kočka stojí.
+   */
+  private startAmbience(ctx: AudioContext, master: GainNode): void {
+    const seconds = 4
+    const len = Math.floor(ctx.sampleRate * seconds)
+    const ambience = ctx.createBuffer(1, len, ctx.sampleRate)
+    const data = ambience.getChannelData(0)
+    let value = 0
+    for (let i = 0; i < len; i++) {
+      value = value * 0.985 + (Math.random() * 2 - 1) * 0.015
+      data[i] = value * 5
+    }
+    // plynulý náběh a dojezd, aby smyčka necvakla
+    const fade = Math.floor(ctx.sampleRate * 0.3)
+    for (let i = 0; i < fade; i++) {
+      const k = i / fade
+      data[i] *= k
+      data[len - 1 - i] *= k
+    }
+
+    const source = ctx.createBufferSource()
+    source.buffer = ambience
+    source.loop = true
+    const lowpass = ctx.createBiquadFilter()
+    lowpass.type = 'lowpass'
+    lowpass.frequency.value = 420
+    lowpass.Q.value = 0.5
+    const gain = ctx.createGain()
+    gain.gain.value = 0.11
+    source.connect(lowpass).connect(gain).connect(master)
+    source.start()
+
+    const hum = ctx.createOscillator()
+    hum.type = 'sine'
+    hum.frequency.value = 52
+    const humGain = ctx.createGain()
+    humGain.gain.value = 0.008
+    hum.connect(humGain).connect(master)
+    hum.start()
   }
 
   setVolume(v: number): void {
@@ -67,7 +111,7 @@ export class AudioEngine {
     if (!ctx || !master || !this.noise) return
     const p = SURFACES[surface]
     const t = ctx.currentTime
-    const vol = 0.06 + 0.16 * Math.min(1, intensity)
+    const vol = 0.05 + 0.13 * Math.min(1, intensity)
 
     const src = ctx.createBufferSource()
     src.buffer = this.noise

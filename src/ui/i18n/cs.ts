@@ -6,7 +6,6 @@
 
 export const cs = {
   'common.play': 'Hrát',
-  'common.continue': 'Pokračovat',
   'common.playAgain': 'Hrát znovu',
 
   'title.sub': 'noční město, jedna kočka',
@@ -14,6 +13,24 @@ export const cs = {
 
   'hint.keyboard': 'WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau',
   'hint.touch': 'joystick vlevo · kamerou táhni vpravo · Skok / Běh / Použít / Mňau',
+
+  'pause.title': 'Pauza',
+  'pause.resume': 'Pokračovat',
+  'pause.settings': 'Nastavení',
+  'pause.controls': 'Ovládání',
+  'pause.restart': 'Začít znovu',
+  'pause.pauseButton': 'Pauza',
+  'settings.volume': 'Hlasitost',
+  'settings.sensitivity': 'Citlivost kamery',
+  'settings.quality': 'Kvalita',
+  'settings.quality.auto': 'Automaticky',
+  'settings.quality.low': 'Nízká',
+  'settings.quality.high': 'Vysoká',
+  'settings.note': 'Kvalita se projeví po restartu hry.',
+  'controls.keyboard':
+    'WASD / šipky pohyb · myš kamera · Space skok · Shift běh · Ctrl chůze · E interakce · Q mňau · Esc pauza',
+  'controls.gamepad':
+    'Levá páčka pohyb · pravá páčka kamera · A skok · RT běh · X interakce · B mňau · Start pauza',
 
   'win.title': 'Domov',
   'win.time': 'Cesta domů trvala {time}',

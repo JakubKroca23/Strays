@@ -13,7 +13,7 @@ export class Hud {
   private readonly againButton: HTMLButtonElement
   private dialogTimer = 0
 
-  constructor(onPlay: () => void, onRestart: () => void) {
+  constructor(onPlay: () => void, onRestart: () => void, onPause: () => void) {
     this.title = requireEl('title-screen')
     this.win = requireEl('win')
     this.winTime = requireEl('win-time')
@@ -27,11 +27,16 @@ export class Hud {
 
     this.playButton.addEventListener('click', onPlay)
     this.againButton.addEventListener('click', onRestart)
+    requireEl('pause-btn').addEventListener('click', onPause)
   }
 
   hideTitle(): void {
     this.title.classList.add('hidden')
     this.hud.hidden = false
+  }
+
+  setHudVisible(visible: boolean): void {
+    this.hud.hidden = !visible
   }
 
   showTitle(): void {
@@ -88,10 +93,6 @@ export class Hud {
 
   setHint(text: string): void {
     this.hint.textContent = text
-  }
-
-  setPlayLabel(text: string): void {
-    this.playButton.textContent = text
   }
 }
 
