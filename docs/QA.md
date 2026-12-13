@@ -11,7 +11,7 @@ Legenda: ✅ ověřeno, 🟡 ověřeno částečně / čeká na ruční kontrolu
 | 1 | Level jde dohrát od začátku do konce za 5–10 minut | 🟡 | Cíl i win obrazovka fungují (teleport na střechu → „Domov“, čas se uloží). Celkovou délku je potřeba změřit ručním průchodem. |
 | 2 | Kočka se nikdy nepropadne světem ani nezasekne ve zdi | 🟡 | Kinematický controller + testy kolize se zdí, pád pod y = −2 respawnuje na checkpoint. Ruční průchod všech tří zón zbývá. |
 | 3 | Kamera nikdy neprojde zdí a necuká | 🟡 | Spring-arm s BVH raycastem proti levelu (`MATERIALS` statické meshe), damping 12–40. Ruční kontrola v rozích uličky. |
-| 4 | Všech 60 fps na referenčním stroji, 0 chyb v konzoli | 🟡 | 51–57 draw callů, ~25 500 trojúhelníků, 0 chyb v konzoli (headless). FPS na reálné GPU se měří ručně; SwiftShader 2–5 fps není relevantní. |
+| 4 | Všech 60 fps na referenčním stroji, 0 chyb v konzoli | 🟡 | 41–47 draw callů, ~17 500 trojúhelníků, 0 chyb v konzoli (headless). FPS na reálné GPU se měří ručně; SwiftShader 2–5 fps není relevantní. |
 | 5 | Ovládání funguje na klávesnici i gamepadu | 🟡 | Klávesnice (WASD, skok, běh, E, Q, Esc) ověřena automatizovaně; gamepad kód cesty existuje, fyzický test zbývá. |
 | 6 | Texty jsou v češtině a jdou změnit bez zásahu do kódu | ✅ | Vše v `src/ui/i18n/cs.ts`, `data-i18n` v `index.html`, ověřeno v DOM. |
 | 7 | Save/checkpoint přežije reload stránky | ✅ | Po reloadu kočka startuje na checkpointu (0; −1,5) a cíl odpovídá „trh“. Roztržená plachta se také neobnoví (`tarpTorn`). |
@@ -34,10 +34,11 @@ Legenda: ✅ ověřeno, 🟡 ověřeno částečně / čeká na ruční kontrolu
 
 | Metrika | Naměřeno | Limit SPEC |
 |---|---|---|
-| Draw calls (low) | 51–57 | < 150 |
-| Trojúhelníky | ~25 500 | < 300 000 |
+| Draw calls (low) | 41–47 | < 150 |
+| Trojúhelníky | ~17 500 | < 300 000 |
 | Bundle JS (gzip) | 1,91 MB | první načtení < 8 MB |
-| Model kočky | 0,61 MB (5 658 vertů, 6 materiálů) | — |
+| Model kočky (výchozí) | 0,75 MB (4 226 vertů, 7 188 tris, 19 kostí) | — |
+| Model kočky (procedurální) | 0,61 MB (5 658 vertů, 27 kostí) | — |
 | Statické meshe | sloučené po materiálech (194 → ~55 callů) | — |
 
 ## Deploy

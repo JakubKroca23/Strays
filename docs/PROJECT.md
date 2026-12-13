@@ -68,34 +68,62 @@ npm run preview      # náhled produkčního buildu
 npx vitest run       # testy
 ```
 
-## Blender pipeline
+## Kočka
+
+Výchozí kočka je ručně animovaný CC0 asset od Vuena (`art/vendor/vuena`):
+19 kostí, 4 226 vertů / 7 188 trojúhelníků, 2K albedo + ORM, mrkající oči
+(`Lids`) a otevírající se tlama (`Jaw`). Styl je hravý (větší hlava a oči),
+ale pohyb je ručně animovaný a plynulý. Používá se 10 klipů.
+
+Procedurální kočka (`build_cat.py`) zůstává jako alternativní model:
+5 658 vertů, 27 kostí, tabby pattern ve vertex colors. Zapne se přes
+`?cat=procedural`. Oba modely používají stejný controller i `CatAnimator`
+(ten umí oba názvy kostí: `tail_01…` i `Tail_1/2`, `head` i `Head`).
+
+### Blender pipeline
 
 Blender 5.2 (flatpak, `org.blender.Blender`). Sandbox nevidí `/tmp`, skript musí ležet pod domovským adresářem. Cesty v Python skriptech se počítají z umístění souboru, takže fungují v každém worktree.
 
 ```bash
-# model + rig + 10 klipů
+# výchozí kočka z CC0 assetu (LOD0, přejmenované klipy, rozdělený skok)
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/prepare_vuena.py" -- \
+  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat.glb"
+
+# procedurální varianta
 flatpak run org.blender.Blender --background \
   --python "$PWD/tools/blender/build_cat.py"
-
-# export do glb
 flatpak run org.blender.Blender --background \
-  --python "$PWD/tools/blender/export_cat.py"
+  --python "$PWD/tools/blender/export_cat.py"   # -> cat_procedural.glb
 
-# validace (GLB i scény)
+# validace procedurální varianty
 node tools/blender/validate_glb.mjs
 flatpak run org.blender.Blender --background "$PWD/art/blender/cat.blend" \
   --python "$PWD/tools/blender/validate_blend.py"
 ```
 
-`build_cat.py` generuje celou kočku parametricky (tělo, hlava, uši, tlapky, ocas) a váhy vznikají při generování, takže skin nejde rozhodit. `rig_cat.py` poskytuje `Poser` (FK + 2-kostní IK) a `bake_clip`.
+`prepare_vuena.py` odstraní LOD1 a pomocnou kouli, přejmenuje `call` → `meow`,
+`attack` → `scratch`, rozdělí `jump` na `jump_start`/`jump_air`/`jump_land`
+a přidá `trot` jako kopii `walk`. Zdroj a licence jsou v `art/vendor/vuena/`.
+
+Procedurální pipeline: `build_cat.py` generuje tělo, hlavu, uši, tlapky i ocas
+parametricky a váhy vznikají při generování. `rig_cat.py` poskytuje `Poser`
+(FK + 2-kostní IK) a `bake_clip`.
 
 ### Model
 
-- 5 658 vertů, 6 materiálů, tabby pattern v `COLOR_0` (vertex colors místo textur).
-- Tělo je Catmull-Rom profil s eliptickým (superellipse) průřezem, tlapky mají prsty a polštářek, uši vnitřní plochu, oči svislou zornici.
-- Přední loket se láme dozadu, zadní koleno dopředu — IK pól se volí podle nohy.
+**Výchozí (Vuena)**
+- 19 kostí, 4 226 vertů, 7 188 trojúhelníků, jeden materiál s 2K texturami.
+- Oči mrkají (`Lids`), tlama se otevírá (`Jaw`), ocas má 2 kosti.
+- Klipy: `idle`, `walk`, `trot` (kopie walk), `run`, `jump_start`, `jump_air`,
+  `jump_land`, `meow`, `sit`, `scratch`.
 
-### Rig contract (neměnit bez aktualizace animátoru)
+**Procedurální (`?cat=procedural`)**
+- 5 658 vertů, 6 materiálů, tabby pattern v `COLOR_0`.
+- Catmull-Rom tělo, superellipse průřez, tlapky s prsty, uši s vnitřní plochou.
+- Přední loket se láme dozadu, zadní koleno dopředu — IK pól podle nohy.
+
+### Rig contract (procedurální varianta)
 
 ```
 root
@@ -111,22 +139,28 @@ root
   └ HR_upper → HR_lower → HR_foot
 ```
 
-### Animace (názvy klipů v glb)
+### Animace
 
-| klip | délka | poznámka |
-|---|---|---|
-| `idle` | 2,00 s | dýchání, přešlapování, cukání uší, pomalý ocas |
-| `walk` | 0,90 s | laterální sekvence (LH, LF, RH, RF), duty 0,62 |
-| `trot` | 0,62 s | diagonální páry, duty 0,45, krátká letová fáze |
-| `run` | 0,44 s | rotary cval, flexe hřbetu, letová fáze |
-| `jump_start` | 0,16 s | sbalení a odraz |
-| `jump_air` | 0,45 s | tuck → natažení na dopad, ocas vzhůru |
-| `jump_land` | 0,28 s | kontakt, nejhlubší sbalení, návrat |
-| `meow` | 0,80 s | hlava vzhůru, otevřená tlama, uši dozadu |
-| `sit` | 1,60 s | sed s hlavou otáčející se do stran |
-| `scratch` | 1,00 s | škrábání pravou přední tlapou |
+| klip | Vuena | procedurální | poznámka |
+|---|---|---|---|
+| `idle` | 2,0 s | 2,0 s | dýchání, váha, uši, ocas |
+| `walk` | 0,8 s | 0,9 s | laterální sekvence |
+| `trot` | 0,8 s | 0,62 s | u Vuena kopie walk ve vyšší frekvenci |
+| `run` | 0,53 s | 0,44 s | cval s letovou fází |
+| `jump_start` | 0,25 s | 0,16 s | sbalení a odraz |
+| `jump_air` | 0,63 s | 0,45 s | tuck → natažení na dopad |
+| `jump_land` | 0,42 s | 0,28 s | kontakt a sbalení |
+| `meow` | 1,6 s | 0,8 s | hlava vzhůru, tlama |
+| `sit` | 2,0 s | 1,6 s | sed s otáčením hlavy |
+| `scratch` | 1,2 s | 1,0 s | škrábání přední tlapou |
 
-Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou. Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod na chvíli potlačí. Frekvence cyklu roste s gaitem (1,35 → 2,35 → 3,8 Hz). Ocas je navíc pružný řetěz v runtime (reaguje na rychlost, zatáčení a vzduch) a hlava kompenzuje náklon těla, takže zůstává vodorovně.
+Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se
+plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny
+tři krokové klipy sdílejí jednu fázi, takže se nohy mezi klipy nerozejdou.
+Jednorázové akce (skok, dopad, mňau, škrábnutí) jdou přes overlay, který pochod
+na chvíli potlačí. Frekvence cyklu roste s gaitem (1,35 → 1,9 → 2,8 Hz).
+Ocas je pružný řetěz v runtime (2 nebo 5 kostí podle modelu) a hlava kompenzuje
+náklon těla, takže zůstává vodorovně.
 
 ## Fyzika a smyčka
 

@@ -1,7 +1,28 @@
 # Kočka — model, rig a animace
 
+Výchozí kočka ve hře je **ručně animovaný CC0 asset od Vuena**
+(`art/vendor/vuena/animal_cat.glb`, 19 kostí, 12 klipů, mrkání, 2K textury).
+`prepare_vuena.py` z něj dělá `public/models/cat.glb`:
+
+```bash
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/prepare_vuena.py" -- \
+  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat.glb"
+```
+
+Skript odstraní LOD1 a pomocnou kouli, přejmenuje `call` → `meow`,
+`attack` → `scratch`, rozdělí `jump` na `jump_start`/`jump_air`/`jump_land`
+a přidá `trot` jako kopii `walk`. Zdroj a licence jsou v `art/vendor/vuena/`.
+
+Procedurální kočka (`?cat=procedural`, 5 658 vertů, 27 kostí) se generuje
+skripty níže a exportuje do `public/models/cat_procedural.glb`.
+
+---
+
+## Procedurální kočka
+
 Parametrická kočka pro Strays. Všechno generují skripty; v repu jsou jen výsledky
-(`art/blender/cat.blend`, `public/models/cat.glb`).
+(`art/blender/cat.blend`, `public/models/cat_procedural.glb`).
 
 ## Rychlé spuštění
 

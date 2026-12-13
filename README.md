@@ -7,6 +7,7 @@ Webová 3D hra o zatoulané kočce. Stylizovaný neon, třetí osoba, jeden ucel
 **Stack:** Vite + TypeScript + Three.js + Rapier
 **Jazyk hry:** čeština
 **Ovládání:** WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau · Esc pauza
+**Kočka:** výchozí ručně animovaný CC0 model (Vuena), `?cat=procedural` přepne na procedurální variantu
 
 ## Rychlý start
 

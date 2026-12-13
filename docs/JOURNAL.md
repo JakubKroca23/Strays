@@ -195,3 +195,29 @@
 - Frekvence pochodů 1,35 / 2,35 / 3,8 Hz, delší krok (walk 82/70, trot 100/88, run 112/99 mm) — méně klouzání, živější nohy.
 - Tabby paleta je teplejší (rezavohnědá), pruhy jemnější.
 - Validace: `validate_blend` OK (limit 28°/frame), `validate_glb` OK, 29 testů, hra bez chyb; ~25,5k trojúhelníků, 51–57 draw callů.
+
+## 2026-12-13 — Session 5: ručně animovaná kočka
+
+**Proč**
+- Procedurální model i přes plynulé míchání pochodů a runtime ocas působil při srovnání se Stray staticky. Cílem bylo dostat do hry ručně animované klipy.
+
+**Co se zkoušelo**
+- Quaternius (poly.pizza): kočka má jen 9 klipů a 4kostní rig, žádný cval.
+- BlenderKit Ginger Cat (realistická, zdarma): vyžaduje účet v BlenderKit, download API vrací 403.
+- Blendswap a Sketchfab: vyžadují přihlášení.
+- Retarget Vuena animací na náš 27kostní rig: nohy se kvůli jiným délkám zkroutily do crouch pózy; overlay horního těla byl jen kosmetický.
+
+**Rozhodnutí**
+- Výchozí kočka je Vuena Free Low-Poly Animals (CC0): 19 kostí, 12 klipů, mrkání, 2K textury. `prepare_vuena.py` z ní udělá LOD0 s 10 klipy, rozděleným skokem a trotem. Procedurální kočka zůstává jako `?cat=procedural`.
+
+**Integrace**
+- `CatAnimator` umí oba názvy kostí (`Tail_1/2` i `tail_01…`, `Head` i `head`); ocasní pružina běží na 2 nebo 5 kostech.
+- Model se škáluje na 0,8 a sedí na zemi (origin v tlapkách).
+- Gait frekvence sníženy na 1,35 / 1,9 / 2,8 Hz, aby ruční klipy neběžely zrychleně.
+- Skok: `jump` rozdělen na start/air/land, animátor je napojí na `jumpCount` a `consumeLanding`.
+- Zdroj a licence v `art/vendor/vuena/` (+ README s postupem), ASSETS.md aktualizováno.
+
+**Ověřeno**
+- Oba modely se načtou bez chyb, klipy sedí, skok projde start → air → land, mrkání je součástí klipů.
+- `?cat=procedural` načte starý model s 5 kostmi ocasu.
+- Cenou je styl: Vuena kočka je hravá/chibi, ne realistická jako Stray. Pro realistický model by bylo potřeba asset z BlenderKit/Sketchfab (účet) nebo zakázka.
