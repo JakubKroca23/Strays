@@ -32,7 +32,7 @@ const CLIPS = [
 
 const EXPECTED = { idle: 2.0, walk: 0.9, trot: 0.62, run: 0.44, sit: 1.6, scratch: 1.0, meow: 0.8 };
 
-const path = process.argv[2] ?? "public/models/cat.glb";
+const path = process.argv[2] ?? "public/models/cat_procedural.glb";
 const buf = readFileSync(path);
 
 // --- rozbalení GLB ---------------------------------------------------------

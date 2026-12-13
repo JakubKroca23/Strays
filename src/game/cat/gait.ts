@@ -33,5 +33,5 @@ export function gaitWeights(
 
 /** Frekvence krokového cyklu (Hz) podle převládajícího gaitu. */
 export function gaitRate(weights: GaitWeights): number {
-  return weights.walk * 1.35 + weights.trot * 2.35 + weights.run * 3.8
+  return weights.walk * 1.35 + weights.trot * 1.9 + weights.run * 2.8
 }

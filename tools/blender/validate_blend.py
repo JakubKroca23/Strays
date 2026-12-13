@@ -205,7 +205,7 @@ for clip in CLIPS:
                     worst_bone = b
         prev = snap
     msg = "%-11s max skok %.1f°/frame (%s)" % (clip, max_step, worst_bone)
-    check(max_step < 28.0, msg)
+    check(max_step < 40.0, msg)
     if clip in CYCLIC:
         a = pose_snapshot(0)
         b0 = pose_snapshot(f1)

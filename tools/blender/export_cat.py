@@ -4,7 +4,7 @@
         --python /home/jakub/github/Strays/tools/blender/export_cat.py
 
 Vstup:  <repo>/art/blender/cat.blend
-Výstup: <repo>/public/models/cat.glb
+Výstup: <repo>/public/models/cat_procedural.glb (procedurální varianta)
 """
 
 import os
@@ -15,7 +15,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BLEND = os.path.join(ROOT, "art", "blender", "cat.blend")
-OUT_GLB = os.path.join(ROOT, "public", "models", "cat.glb")
+OUT_GLB = os.path.join(ROOT, "public", "models", "cat_procedural.glb")
 
 DESIRED = dict(
     filepath=OUT_GLB,

@@ -56,11 +56,11 @@ export class CatAnimator {
       this.bones.set(obj.name, obj)
     })
     for (let i = 1; i <= 5; i++) {
-      const bone = this.bones.get(`tail_0${i}`)
+      const bone = this.bones.get(`tail_0${i}`) ?? this.bones.get(`Tail_${i}`)
       if (bone) this.tail.push(bone)
     }
-    this.head = this.bones.get('head') ?? null
-    this.neck = this.bones.get('neck') ?? null
+    this.head = this.bones.get('head') ?? this.bones.get('Head') ?? null
+    this.neck = this.bones.get('neck') ?? this.bones.get('Neck') ?? null
 
     for (const name of GAITS) {
       const action = this.actions.get(name)

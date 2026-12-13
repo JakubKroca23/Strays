@@ -28,6 +28,7 @@ import { TarpGate } from './game/interact/tarp'
 import { Vendor } from './game/npc/vendor'
 
 const CAT_MODEL_URL = 'models/cat.glb'
+const CAT_MODEL_PROCEDURAL = 'models/cat_procedural.glb'
 const LEVEL_URL = 'levels/night-market.json'
 
 const OBJECTIVES: Record<string, TextKey> = {
@@ -51,6 +52,8 @@ async function main(): Promise<void> {
   await RAPIER.init()
 
   const params = new URLSearchParams(window.location.search)
+  const proceduralCat = params.get('cat') === 'procedural'
+  const catModelUrl = proceduralCat ? CAT_MODEL_PROCEDURAL : CAT_MODEL_URL
   const settings = loadSettings()
 
   const renderer = new THREE.WebGLRenderer({
@@ -121,7 +124,7 @@ async function main(): Promise<void> {
   let leanPitch = 0
   let prevSpeed = 0
   let animator: CatAnimator | null = null
-  let modelOffsetY = -CAT.height / 2
+  let modelOffsetY = proceduralCat ? -CAT.height / 2 : -CAT.pivotHeight
 
   const restart = (): void => {
     clearProgress()
@@ -194,7 +197,7 @@ async function main(): Promise<void> {
   // --- načtení kočky ---
   const loader = new GLTFLoader()
   try {
-    const gltf = await loader.loadAsync(CAT_MODEL_URL)
+    const gltf = await loader.loadAsync(catModelUrl)
     const model = gltf.scene
     model.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
@@ -205,6 +208,7 @@ async function main(): Promise<void> {
     })
     const holder = new THREE.Group()
     holder.rotation.y = Math.PI
+    holder.scale.setScalar(proceduralCat ? 1 : 0.8)
     holder.add(model)
     catRoot.add(holder)
     animator = new CatAnimator(model, gltf.animations)
