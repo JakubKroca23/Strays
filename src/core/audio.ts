@@ -178,6 +178,34 @@ export class AudioEngine {
     vib.stop(t + dur + 0.05)
   }
 
+  /** Drápky po plachtě — krátký šum s filtrem stoupajícím nahoru. */
+  scratch(): void {
+    const ctx = this.ctx
+    const master = this.master
+    if (!ctx || !master || !this.noise) return
+    const t = ctx.currentTime
+    const dur = 0.28
+
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    src.playbackRate.value = 1.4
+
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.frequency.setValueAtTime(900, t)
+    bp.frequency.exponentialRampToValueAtTime(3200, t + dur)
+    bp.Q.value = 3.5
+
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.14, t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+
+    src.connect(bp).connect(g).connect(master)
+    src.start(t)
+    src.stop(t + dur + 0.02)
+  }
+
   /** Krátké tiché "mf" při dopadu do vody/na plech — zatím nepoužité. */
   stopAll(): void {
     if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend()

@@ -118,6 +118,7 @@ export class Input {
     if (this.touch) {
       if (this.touch.jumpHeld) jump = true
       if (this.touch.sprint) sprint = true
+      if (this.touch.interactHeld) interact = true
       if (this.touch.meowHeld) meow = true
     }
 

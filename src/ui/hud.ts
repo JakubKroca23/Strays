@@ -7,9 +7,11 @@ export class Hud {
   private readonly hud: HTMLElement
   private readonly objective: HTMLElement
   private readonly prompt: HTMLElement
+  private readonly dialog: HTMLElement
   private readonly hint: HTMLElement
   private readonly playButton: HTMLButtonElement
   private readonly againButton: HTMLButtonElement
+  private dialogTimer = 0
 
   constructor(onPlay: () => void, onRestart: () => void) {
     this.title = requireEl('title-screen')
@@ -18,6 +20,7 @@ export class Hud {
     this.hud = requireEl('hud')
     this.objective = requireEl('objective')
     this.prompt = requireEl('prompt')
+    this.dialog = requireEl('dialog')
     this.hint = requireEl('hint')
     this.playButton = requireEl('play') as HTMLButtonElement
     this.againButton = requireEl('again') as HTMLButtonElement
@@ -35,6 +38,7 @@ export class Hud {
     this.title.classList.remove('hidden')
     this.hud.hidden = true
     this.win.hidden = true
+    this.hideDialog()
   }
 
   showWin(time: string): void {
@@ -42,6 +46,7 @@ export class Hud {
     this.win.hidden = false
     this.win.classList.add('visible')
     this.hud.hidden = true
+    this.hideDialog()
   }
 
   hideWin(): void {
@@ -54,12 +59,31 @@ export class Hud {
   }
 
   setPrompt(text: string | null): void {
-    if (text) {
-      this.prompt.textContent = text
-      this.prompt.hidden = false
-    } else {
-      this.prompt.hidden = true
+    if (text === null) {
+      if (!this.prompt.hidden) this.prompt.hidden = true
+      return
     }
+    if (this.prompt.textContent !== text) this.prompt.textContent = text
+    if (this.prompt.hidden) this.prompt.hidden = false
+  }
+
+  /** Dialog NPC — sám zmizí po `seconds`. */
+  showDialog(text: string, seconds = 3.8): void {
+    this.dialog.textContent = text
+    this.dialog.hidden = false
+    this.dialogTimer = seconds
+  }
+
+  hideDialog(): void {
+    this.dialog.hidden = true
+    this.dialogTimer = 0
+  }
+
+  /** Odpočet dialogu; volá se každý snímek. */
+  tick(dt: number): void {
+    if (this.dialogTimer <= 0) return
+    this.dialogTimer -= dt
+    if (this.dialogTimer <= 0) this.dialog.hidden = true
   }
 
   setHint(text: string): void {

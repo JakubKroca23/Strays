@@ -42,6 +42,23 @@ export interface PropDef {
   z: number
   rotY?: number
   mat?: string
+  /** dynamická bedna, kterou kočka odtlačí (jen `crate`) */
+  dynamic?: boolean
+}
+
+export interface TarpDef {
+  x: number
+  z: number
+  w: number
+  h: number
+}
+
+export interface NpcDef {
+  id: string
+  x: number
+  y?: number
+  z: number
+  yaw: number
 }
 
 export interface LightDef {
@@ -84,6 +101,10 @@ export interface LevelData {
   lights: LightDef[]
   checkpoints: TriggerDef[]
   goal: TriggerDef
+  /** plachta přes průchod (volitelné) */
+  tarp?: TarpDef
+  /** NPC s dialogem (volitelné) */
+  npcs?: NpcDef[]
 }
 
 const MATERIALS: Record<string, MaterialDef> = {
@@ -101,6 +122,11 @@ const MATERIALS: Record<string, MaterialDef> = {
   goal: { color: 0x0a1a16, emissive: 0x47f2d0, emissiveIntensity: 1.8 },
 }
 
+interface DynamicProp {
+  mesh: THREE.Mesh
+  body: RAPIER.RigidBody
+}
+
 export class Level {
   readonly scene: THREE.Scene
   spawn: { x: number; y: number; z: number; yaw: number }
@@ -111,6 +137,7 @@ export class Level {
   private sun: THREE.DirectionalLight | null = null
   private readonly colliderGeoms: THREE.BufferGeometry[] = []
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>()
+  private readonly dynamics: DynamicProp[] = []
 
   constructor(data: LevelData, private readonly world: RAPIER.World, quality: 'low' | 'high') {
     this.scene = new THREE.Scene()
@@ -239,6 +266,10 @@ export class Level {
     const rot = def.rotY ?? 0
     switch (def.kind) {
       case 'crate':
+        if (def.dynamic) {
+          this.addDynamicCrate(def)
+          break
+        }
         this.propBox(def.x, y + 0.3, def.z, 0.6, 0.6, 0.6, def.mat ?? 'wood', rot)
         this.propBox(def.x, y + 0.3, def.z, 0.64, 0.08, 0.64, 'darkMetal', rot, false)
         break
@@ -301,6 +332,49 @@ export class Level {
     const light = new THREE.PointLight(def.color, def.intensity, def.distance, 2)
     light.position.set(def.x, def.y, def.z)
     this.scene.add(light)
+  }
+
+  /**
+   * Dynamická bedna: kočka ji odtlačí přes character controller
+   * (applyImpulsesToDynamicBodies). Není součástí statického BVH.
+   */
+  private addDynamicCrate(def: PropDef): void {
+    const size = 0.6
+    const y = (def.y ?? 0) + size / 2
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(size, size, size),
+      this.material(def.mat ?? 'wood'),
+    )
+    mesh.position.set(def.x, y, def.z)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    this.scene.add(mesh)
+
+    const body = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(def.x, y, def.z)
+        .setLinearDamping(0.7)
+        .setAngularDamping(3),
+    )
+    this.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(size / 2, size / 2, size / 2)
+        .setDensity(40)
+        .setFriction(0.9)
+        .setRestitution(0.02),
+      body,
+    )
+    this.dynamics.push({ mesh, body })
+  }
+
+  /** Srovná vizuál dynamických beden s fyzikou. Spící tělesa se přeskakují. */
+  updateDynamics(): void {
+    for (const item of this.dynamics) {
+      if (item.body.isSleeping()) continue
+      const t = item.body.translation()
+      const r = item.body.rotation()
+      item.mesh.position.set(t.x, t.y, t.z)
+      item.mesh.quaternion.set(r.x, r.y, r.z, r.w)
+    }
   }
 
   private buildCollisionMesh(): void {

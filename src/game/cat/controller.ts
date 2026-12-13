@@ -72,6 +72,7 @@ export class CatController {
     this.charCtrl.setMaxSlopeClimbAngle(CAT.maxSlope)
     this.charCtrl.setMinSlopeSlideAngle(CAT.minSlide)
     this.charCtrl.setApplyImpulsesToDynamicBodies(true)
+    this.charCtrl.setCharacterMass(CAT.mass)
   }
 
   /** Interpolovaná poloha pro render (alpha 0..1 mezi dvěma fyzikálními kroky). */

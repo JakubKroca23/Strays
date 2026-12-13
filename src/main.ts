@@ -19,15 +19,19 @@ import { CatAnimator } from './game/cat/animator'
 import { createDebugCat } from './game/cat/placeholder'
 import { CameraRig } from './game/camera/rig'
 import { Hud } from './ui/hud'
+import { applyStaticText, t, type TextKey } from './ui/i18n/cs'
+import { InteractSystem } from './game/interact/system'
+import { TarpGate } from './game/interact/tarp'
+import { Vendor } from './game/npc/vendor'
 
 const CAT_MODEL_URL = 'models/cat.glb'
 const LEVEL_URL = 'levels/night-market.json'
 
-const OBJECTIVES: Record<string, string> = {
-  none: 'Najdi cestu z uličky',
-  alley: 'Přejdi trh a najdi schody na střechu',
-  market: 'Vylez po schodech nahoru',
-  stairs: 'Skoč na poslední střechu',
+const OBJECTIVES: Record<string, TextKey> = {
+  none: 'objective.none',
+  alley: 'objective.alley',
+  market: 'objective.market',
+  stairs: 'objective.stairs',
 }
 
 function distance2D(ax: number, az: number, bx: number, bz: number): number {
@@ -40,6 +44,7 @@ async function main(): Promise<void> {
   const canvas = document.getElementById('game')
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Chybí canvas #game')
 
+  applyStaticText()
   await RAPIER.init()
 
   const renderer = new THREE.WebGLRenderer({
@@ -76,7 +81,14 @@ async function main(): Promise<void> {
 
   const input = new Input()
   input.attach(canvas)
-  const touch = isTouchDevice() ? new TouchControls() : null
+  const touch = isTouchDevice()
+    ? new TouchControls({
+        jump: t('touch.jump'),
+        sprint: t('touch.sprint'),
+        interact: t('touch.interact'),
+        meow: t('touch.meow'),
+      })
+    : null
   if (touch) {
     input.attachTouch(touch)
     document.body.classList.add('touch-mode')
@@ -136,11 +148,52 @@ async function main(): Promise<void> {
     modelOffsetY = 0
   }
 
+  // --- interakce: plachta a robotí prodavač ---
+  const interact = new InteractSystem()
+  const vendors: Vendor[] = []
+
+  let tarp: TarpGate | null = null
+  if (data.tarp) {
+    const tarpDef = data.tarp
+    tarp = new TarpGate(physics, level.scene, tarpDef, {
+      prompt: t('prompt.tarp'),
+      onScratch: () => {
+        audio.scratch()
+        animator?.playOnce('scratch', 0.7)
+      },
+      onTorn: () => {
+        audio.land(0.5)
+        rig.addShake(0.25)
+        dust.burst(tarpDef.x, 0.35, tarpDef.z, 0.6, 1.5)
+        updateObjective()
+      },
+    })
+    interact.add(tarp.item)
+  }
+
+  for (const def of data.npcs ?? []) {
+    const vendor = new Vendor(def, {
+      lines: [t('dialog.vendor.0'), t('dialog.vendor.1'), t('dialog.vendor.2')],
+      hearLine: t('dialog.vendor.hear'),
+      prompt: t('prompt.vendor'),
+      onLine: (text) => hud.showDialog(text),
+    })
+    level.scene.add(vendor.root)
+    interact.add(vendor.item)
+    vendors.push(vendor)
+  }
+
   // --- checkpointy ---
   let checkpoint: TriggerDef | null =
     level.checkpoints.find((c) => c.id === progress.checkpoint) ?? null
   let objectiveKey = checkpoint?.id ?? 'none'
-  hud.setObjective(OBJECTIVES[objectiveKey] ?? OBJECTIVES.none)
+
+  /** Dokud visí plachta, cíl je jasný: proškrábat se z uličky. */
+  function updateObjective(): void {
+    const key = tarp && tarp.item.enabled ? 'none' : objectiveKey
+    hud.setObjective(t(OBJECTIVES[key] ?? 'objective.none'))
+  }
+  updateObjective()
 
   function respawn(): void {
     const cp = checkpoint
@@ -166,7 +219,7 @@ async function main(): Promise<void> {
     const total = Math.round(elapsed)
     const mm = Math.floor(total / 60)
     const ss = String(total % 60).padStart(2, '0')
-    hud.showWin(`Cesta domů trvala ${mm}:${ss}`)
+    hud.showWin(t('win.time', { time: `${mm}:${ss}` }))
     audio.meow()
   }
 
@@ -183,9 +236,13 @@ async function main(): Promise<void> {
       cat.fixedUpdate(dt, input, rig.yaw, input.walk)
       physics.step()
 
+      interact.update(cat.x, cat.y, cat.z)
+      if (input.consumeInteract()) interact.tryInteract()
+
       if (input.consumeMeow()) {
         audio.meow()
         animator?.playOnce('meow', 0.8)
+        interact.meow(cat.x, cat.y, cat.z)
       }
 
       const impact = cat.consumeLanding()
@@ -215,6 +272,12 @@ async function main(): Promise<void> {
       rig.update(dt, input, scratchPos.x, scratchPos.y, scratchPos.z, cat.speed, yaw)
       animator?.update(dt, cat.motion, cat.speed)
 
+      hud.tick(dt)
+      hud.setPrompt(playing && !finished ? interact.prompt : null)
+      level.updateDynamics()
+      tarp?.update(dt)
+      for (const vendor of vendors) vendor.update(dt, scratchPos.x, scratchPos.z)
+
       const steps = animator?.pollFootsteps() ?? 0
       for (let i = 0; i < steps; i++) audio.footstep(clamp(cat.speed / 7, 0.3, 1))
 
@@ -231,7 +294,7 @@ async function main(): Promise<void> {
             progress.elapsed = elapsed
             saveProgress(progress)
             objectiveKey = cp.id
-            hud.setObjective(OBJECTIVES[objectiveKey] ?? OBJECTIVES.none)
+            updateObjective()
             audio.footstep(0.4, 'metal')
           }
         }
@@ -267,7 +330,7 @@ async function main(): Promise<void> {
       playing = false
       document.body.classList.remove('playing')
       hud.showTitle()
-      hud.setPlayLabel('Pokračovat')
+      hud.setPlayLabel(t('common.continue'))
     }
   })
 
@@ -284,11 +347,7 @@ async function main(): Promise<void> {
   }
   if (params.has('fwd')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
 
-  hud.setHint(
-    touch
-      ? 'joystick vlevo · kamerou táhni vpravo · Skok / Běh / Mňau'
-      : 'WASD pohyb · myš kamera · Space skok · Shift běh · Q mňau',
-  )
+  hud.setHint(t(touch ? 'hint.touch' : 'hint.keyboard'))
   loop.start()
 
   if (params.has('diag')) {
@@ -312,7 +371,9 @@ async function main(): Promise<void> {
   }
 
   if (import.meta.env.DEV) {
-    Object.assign(window, { __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input } })
+    Object.assign(window, {
+      __strays: { renderer, level, cat, rig, physics, audio, dust, touch, input, interact, tarp, vendors },
+    })
   }
 }
 

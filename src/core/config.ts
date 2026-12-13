@@ -45,6 +45,9 @@ export const CAT = {
   coyoteTime: 0.12,
   jumpBufferTime: 0.15,
 
+  /** hmotnost pro odtlačování dynamických beden */
+  mass: 4,
+
   stepHeight: 0.35,
   snapToGround: 0.45,
   maxSlope: (50 * Math.PI) / 180,
@@ -83,4 +86,12 @@ export const COLORS = {
   warm: 0xff9d5c,
   ground: 0x16141f,
   groundWet: 0x1b1826,
+
+  tarp: 0x7b3f4a,
+  tarpSeam: 0x9c5a66,
+  tear: 0x07060c,
+  robotBody: 0x2a3140,
+  robotDark: 0x141821,
+  robotEye: 0x47f2d0,
+  robotWarm: 0x1a1008,
 } as const

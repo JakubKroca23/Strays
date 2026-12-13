@@ -143,6 +143,43 @@ body {
   color: var(--neon);
 }
 
+#prompt[hidden] {
+  display: none;
+}
+
+#dialog {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(34rem, 84vw);
+  padding: 0.55rem 1.1rem;
+  border-left: 2px solid rgba(71, 242, 208, 0.6);
+  border-radius: 2px;
+  background: rgba(8, 7, 15, 0.74);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  letter-spacing: 0.03em;
+  text-align: center;
+  color: var(--ink);
+  animation: dialogIn 0.25s ease;
+}
+
+#dialog[hidden] {
+  display: none;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 #hint {
   position: absolute;
   bottom: 1.4rem;
@@ -271,6 +308,25 @@ body.playing .touch {
   text-align: right;
   font-size: 0.55rem;
   line-height: 1.5;
+}
+
+@media (max-width: 430px) {
+  .touch-btn {
+    width: 52px;
+    height: 52px;
+    font-size: 0.52rem;
+  }
+
+  .touch-btn-jump {
+    width: 64px;
+    height: 64px;
+  }
+
+  .touch-buttons {
+    gap: 7px;
+    right: 12px;
+    bottom: 18px;
+  }
 }
 
 #win {

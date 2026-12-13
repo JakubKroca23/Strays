@@ -16,11 +16,19 @@ export function isTouchDevice(): boolean {
 const STICK_RADIUS = 58
 const DEADZONE = 0.14
 
+export interface TouchLabels {
+  jump: string
+  sprint: string
+  interact: string
+  meow: string
+}
+
 export class TouchControls {
   forward = 0
   strafe = 0
   jumpHeld = false
   sprint = false
+  interactHeld = false
   meowHeld = false
 
   private lookDX = 0
@@ -36,7 +44,7 @@ export class TouchControls {
   private readonly base: HTMLDivElement
   private readonly knob: HTMLDivElement
 
-  constructor() {
+  constructor(labels: TouchLabels) {
     const root = document.createElement('div')
     root.className = 'touch'
 
@@ -54,10 +62,11 @@ export class TouchControls {
 
     const buttons = document.createElement('div')
     buttons.className = 'touch-buttons'
-    const jump = button('Skok', 'jump')
-    const sprint = button('Běh', 'sprint')
-    const meow = button('Mňau', 'meow')
-    buttons.append(jump, sprint, meow)
+    const jump = button(labels.jump, 'jump')
+    const sprint = button(labels.sprint, 'sprint')
+    const interact = button(labels.interact, 'interact')
+    const meow = button(labels.meow, 'meow')
+    buttons.append(jump, sprint, interact, meow)
 
     root.append(this.base, move, look, buttons)
     document.body.appendChild(root)
@@ -66,6 +75,7 @@ export class TouchControls {
     this.bindLook(look)
     bindHold(jump, (v) => (this.jumpHeld = v))
     bindHold(sprint, (v) => (this.sprint = v))
+    bindHold(interact, (v) => (this.interactHeld = v))
     bindHold(meow, (v) => (this.meowHeld = v))
   }
 
