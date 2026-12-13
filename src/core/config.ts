@@ -78,6 +78,17 @@ export const CAMERA = {
   fovLambda: 4,
 } as const
 
+/** Dotyková páčka. Velikosti tlačítek jsou v CSS (závisí na výšce obrazovky). */
+export const TOUCH = {
+  /** poloměr vychýlení páčky (px) */
+  stickRadius: 46,
+  /** pod tímhle dílem poloměru je vstup nula */
+  deadzone: 0.14,
+  /** průměr kroužku páčky (px) — stejná hodnota jde do CSS jako --touch-base */
+  baseSize: 148,
+  knobSize: 62,
+} as const
+
 export const COLORS = {
   background: 0x08070f,
   fog: 0x0c0a18,

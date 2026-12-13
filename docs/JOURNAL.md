@@ -243,7 +243,18 @@
 - Výchozí kočka se načte, 10 klipů, 32 kostí, 0 chyb; skok funguje; draw calls 43–49, ~52,7k tris.
 - `?cat=vuena` i `?cat=procedural` se načtou bez chyb.
 
-## 2026-12-13 — Session 7: zvuk z ElevenLabs
+## 2026-12-13 — Session 7: dotykové ovládání
+
+**Hotovo**
+- Palcové zóny: klidový kroužek a plovoucí páčka vlevo dole, kamera tahem po zbytku obrazovky, vějíř ikon vpravo dole (šipka skok, rámeček použít, blesk běh jako přepínač, vlny mňau).
+- Popisky tlačítek jen jako `aria-label`. Pauza zůstává nahoře, ať neleží na skoku. Nápověda interakce na dotyku neříká „E“.
+- Rozhodnutí v ADR-0015.
+
+**Ověřeno**
+- `npm run typecheck`, `npm run build`, `npx vitest run` (34 testů, včetně `stickAxes`).
+- Headless Chrome, `?touch=1&autoplay=1`, viewport 390×844 a 430×932. Klepnutí na Hrát přes dotykovou vrstvu pořád dojde (vrstva je skrytá, dokud hra neběží).
+
+## 2026-12-13 — Session 8: zvuk z ElevenLabs
 
 **Hotovo**
 - Devět klipů v `public/audio/`: mňau, krok kámen/plech/dřevo, dopad, drápky, posun bedny, UI klik, smyčka soumraku na kraji města. Model `eleven_text_to_sound_v3`, první take z každé generace. Špičky one-shotů srovnané gainem na cca −10 dBFS.

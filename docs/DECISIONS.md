@@ -2,12 +2,20 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
-## ADR-0015 — Zvuk z ElevenLabs místo procedurálního WebAudio
+## ADR-0016 — Zvuk z ElevenLabs místo procedurálního WebAudio
 **Datum:** 2026-12-13
 **Kontext:** Kroky, dopad, mňau, drápky a ambient byly syntéza v `AudioEngine`. Jakub chtěl všechny zvuky vygenerovat v ElevenLabs a napojit na stejné herní háky.
 **Rozhodnutí:** Klipy v `public/audio/` z modelu `eleven_text_to_sound_v3` (flow `tixrLcqTWYXUslu5DvlZ`). Přehrává je jeden `AudioContext`: master gain, smyčka ambientu a pool osmi one-shot hlasů založený v `start()`. `AudioBufferSourceNode` vzniká jen při samotném zvuku, protože ho WebAudio neumí přehrát podruhé. Povrch kroku (`stone` / `metal` / `wood`) zůstává argument `footstep`. Rozjezd dynamické bedny hlásí `crateStartedMoving` (práh 2 mm za snímek, prodleva 0,55 s) a první 0,75 s hry se polyká dosednutí. Klik je jen na tlačítkách pauzy, ne na titulce ani dotykovém HUD. Dialog zůstává text — procedurální engine pro něj zvuk neměl. Špičky one-shotů jsou gainem srovnané na cca −10 dBFS, bez druhé generace.
 **Důsledky:** Hra vozí asi 140 kB mp3. Licence je výstup účtu ElevenLabs (komerční užití dle jejich podmínek), ne CC0. Další variace z téže generace zůstaly na flow a do repa se necommitovaly.
 **Souvisí:** `docs/ASSETS.md`.
+
+---
+
+## ADR-0015 — Dotykové ovládání: palcové zóny a ikony
+**Datum:** 2026-12-13
+**Kontext:** Čtyři textová tlačítka v řadě (Skok / Běh / Použít / Mňau) byla malá, popisky se praly s palcem a skok s interakcí ležely přes spodní hranu obrazu. Běh jako přidržení navíc blokoval pravý palec, který zároveň táhne kameru.
+**Rozhodnutí:** Levý dolní palec má plovoucí páčku a klidový kroužek, který ukazuje, kam ho položit. Zbytek obrazovky táhne kameru. Akce jsou vějíř ikon v pravém dolním rohu: velká šipka = skok (držet, kvůli variabilní výšce), rámeček = použít, blesk = běh jako přepínač, vlny = mňau. Viditelný text na tlačítkách není; čeština zůstává v `aria-label`. Klávesnice a gamepad se nemění. Vrstva je dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Palce mají oddělené zóny a střed obrazu zůstává volný. Běh se na dotyku zapíná klepnutím a drží, dokud se na blesk neklepne znovu. Shift na klávesnici je pořád přidržení. Nápověda u plachty a robota na dotyku neukazuje klávesu E.
 
 ---
 
