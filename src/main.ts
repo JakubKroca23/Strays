@@ -2,7 +2,7 @@ import './style.css'
 import * as THREE from 'three'
 import * as RAPIER from '@dimforge/rapier3d-compat'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { CAT, CRATE, PHYSICS } from './core/config'
+import { CAT, CRATE, PHYSICS, TITLE } from './core/config'
 import { clamp, damp } from './core/math'
 import { detectQuality } from './core/quality'
 import { AudioEngine } from './core/audio'
@@ -130,6 +130,7 @@ async function main(): Promise<void> {
   let prevSpeed = 0
   let crateQuiet = CRATE.pushQuiet
   let animator: CatAnimator | null = null
+  let catHolder: THREE.Group | null = null
   let modelOffsetY = proceduralCat ? -CAT.height / 2 : -CAT.pivotHeight
 
   const restart = (): void => {
@@ -214,10 +215,11 @@ async function main(): Promise<void> {
       }
     })
     const holder = new THREE.Group()
-    holder.rotation.y = catYaw
+    holder.rotation.y = catYaw + TITLE.faceCameraYaw
     holder.scale.setScalar(catScale)
     holder.add(model)
     catRoot.add(holder)
+    catHolder = holder
     animator = new CatAnimator(model, gltf.animations)
   } catch (error) {
     if (!import.meta.env.DEV) throw error
@@ -311,6 +313,8 @@ async function main(): Promise<void> {
   }
 
   const scratchPos = { x: 0, y: 0, z: 0 }
+  const lobbyCam = new THREE.Vector3()
+  const lobbyLook = new THREE.Vector3()
   const debug = params.has('debug') ? new DebugOverlay() : null
 
   let fps = 60
@@ -368,6 +372,10 @@ async function main(): Promise<void> {
       leanRoll = damp(leanRoll, targetRoll, 9, dt)
       leanPitch = damp(leanPitch, targetPitch, 8, dt)
       catRoot.rotation.set(leanPitch, yaw, leanRoll)
+      // Titulka otáčí jen držák modelu. Světlo, spawn yaw i směr ve hře zůstávají.
+      if (catHolder) {
+        catHolder.rotation.y = hud.isTitleOpen() ? catYaw + TITLE.faceCameraYaw : catYaw
+      }
 
       squash = Math.max(0, squash - dt * 4.2)
       const s = squash * squash
@@ -393,6 +401,18 @@ async function main(): Promise<void> {
       for (let i = 0; i < steps; i++) audio.footstep(clamp(cat.speed / 7, 0.3, 1))
 
       dust.update(dt)
+
+      if (hud.isTitleOpen()) {
+        const face = yaw + TITLE.faceCameraYaw
+        lobbyCam.set(
+          scratchPos.x - Math.sin(face) * TITLE.cameraDistance,
+          scratchPos.y + TITLE.cameraHeight,
+          scratchPos.z - Math.cos(face) * TITLE.cameraDistance,
+        )
+        lobbyLook.set(scratchPos.x, scratchPos.y + TITLE.lookHeight, scratchPos.z)
+        rig.camera.position.copy(lobbyCam)
+        rig.camera.lookAt(lobbyLook)
+      }
 
       if (playing && !finished) {
         elapsed += dt
