@@ -221,3 +221,24 @@
 - Oba modely se načtou bez chyb, klipy sedí, skok projde start → air → land, mrkání je součástí klipů.
 - `?cat=procedural` načte starý model s 5 kostmi ocasu.
 - Cenou je styl: Vuena kočka je hravá/chibi, ne realistická jako Stray. Pro realistický model by bylo potřeba asset z BlenderKit/Sketchfab (účet) nebo zakázka.
+
+## 2026-12-13 — Session 6: realistická BlenderKit kočka
+
+**Hotovo**
+- BlenderKit API klíč funguje: přes `downloads/<uuid>/?scene_uuid=...` jde stáhnout podepsaná URL. Stažen Ginger Cat (GLB 649 kB + .blend 81 MB).
+- Model je realistická ginger tabby, 32 kostí, 2K textury, ale **bez animací**.
+- `retarget_ginger.py`: přenos našich 10 procedurálních klipů na ginger rig (světové rotace, connected kosti, ground lock; jump klipy bez ground locku).
+- `export_ginger.py`: odstraní hair particles, aplikuje subsurf 1, zmenší textury na 1K, exportuje 10 klipů → `public/models/cat.glb` (5,8 MB).
+- Výchozí kočka je ginger; `?cat=vuena` (chibi CC0) a `?cat=procedural` (tabby) zůstávají.
+- Runtime: animátor našel `tail1…5` a `Bone004` (hlava); ocasní pružina běží na 5 kostech.
+
+**Zjištění**
+- `src = next(armature)` po otevření cílového blendu vybral **cílovou** armaturu, ne zdrojovou → zdrojové akce se aplikovaly na cíl a akce zůstaly prázdné. Oprava: `o is not tgt`.
+- Cílová armature byla v `.blend` skrytá; `keyframe_insert` na skrytém objektu sice vrátí True, ale nevytvoří vrstvy. Před každým bakem je potřeba objekt zviditelnit a aktivovat.
+- Akce v Blenderu 5.2 potřebují správný action slot (`OBArmature`); přiřazení akce k jinému objektu než slotu vede k prázdným fcurve.
+- Hair particles v `.blend` dělají 66MB GLB; bez nich a s 1K texturami je to 5,8 MB.
+- Retarget přes rotace je na realistickém rigu použitelný, ale ocas zůstává rovný a hlava nemá samostatný krk/ear/jaw. Příští krok by byl IK retarget přes foot controls.
+
+**Ověřeno**
+- Výchozí kočka se načte, 10 klipů, 32 kostí, 0 chyb; skok funguje; draw calls 43–49, ~52,7k tris.
+- `?cat=vuena` i `?cat=procedural` se načtou bez chyb.

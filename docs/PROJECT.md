@@ -70,25 +70,36 @@ npx vitest run       # testy
 
 ## Kočka
 
-Výchozí kočka je ručně animovaný CC0 asset od Vuena (`art/vendor/vuena`):
-19 kostí, 4 226 vertů / 7 188 trojúhelníků, 2K albedo + ORM, mrkající oči
-(`Lids`) a otevírající se tlama (`Jaw`). Styl je hravý (větší hlava a oči),
-ale pohyb je ručně animovaný a plynulý. Používá se 10 klipů.
+Výchozí kočka je realistická **Ginger Cat (rigged with IK)** z BlenderKit
+(`art/vendor/blenderkit`, autor Paweł Wałasiewicz, licence Royalty Free):
+32 kostí, 12 815 vertů / 24 736 trojúhelníků, 1K textury, 10 klipů.
+Asset sám nemá animace — klipy jsou retargetované z naší procedurální kočky
+(`retarget_ginger.py`) a exportované bez hair particles (`export_ginger.py`).
+Vypadá nejblíž Stray, ale pohyb je retarget, ne ruční animace.
 
-Procedurální kočka (`build_cat.py`) zůstává jako alternativní model:
-5 658 vertů, 27 kostí, tabby pattern ve vertex colors. Zapne se přes
-`?cat=procedural`. Oba modely používají stejný controller i `CatAnimator`
-(ten umí oba názvy kostí: `tail_01…` i `Tail_1/2`, `head` i `Head`).
+Alternativy: `?cat=vuena` (ručně animovaná CC0 chibi kočka, 19 kostí,
+mrkání) a `?cat=procedural` (naše 27kostní tabby s vertex colors).
+Všechny používají stejný controller i `CatAnimator`; ten umí názvy kostí
+`tail_01…`, `Tail_1/2` i `tail1…`, `head`, `Head` i `Bone004`.
 
 ### Blender pipeline
 
 Blender 5.2 (flatpak, `org.blender.Blender`). Sandbox nevidí `/tmp`, skript musí ležet pod domovským adresářem. Cesty v Python skriptech se počítají z umístění souboru, takže fungují v každém worktree.
 
 ```bash
-# výchozí kočka z CC0 assetu (LOD0, přejmenované klipy, rozdělený skok)
+# výchozí kočka: retarget procedurálních klipů na BlenderKit rig + export
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/retarget_ginger.py" -- \
+  "$PWD/art/import/ginger_cat.blend" "$PWD/public/models/cat_procedural.glb" \
+  "$PWD/art/import/ginger_animated.blend" idle walk trot run jump_start jump_air jump_land meow sit scratch
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/export_ginger.py" -- \
+  "$PWD/art/import/ginger_animated.blend" "$PWD/public/models/cat.glb"
+
+# alternativa Vuena (LOD0, přejmenované klipy, rozdělený skok)
 flatpak run org.blender.Blender --background \
   --python "$PWD/tools/blender/prepare_vuena.py" -- \
-  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat.glb"
+  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat_vuena.glb"
 
 # procedurální varianta
 flatpak run org.blender.Blender --background \
@@ -112,11 +123,16 @@ parametricky a váhy vznikají při generování. `rig_cat.py` poskytuje `Poser`
 
 ### Model
 
-**Výchozí (Vuena)**
-- 19 kostí, 4 226 vertů, 7 188 trojúhelníků, jeden materiál s 2K texturami.
-- Oči mrkají (`Lids`), tlama se otevírá (`Jaw`), ocas má 2 kosti.
-- Klipy: `idle`, `walk`, `trot` (kopie walk), `run`, `jump_start`, `jump_air`,
-  `jump_land`, `meow`, `sit`, `scratch`.
+**Výchozí (BlenderKit Ginger Cat)**
+- 32 kostí, 12 815 vertů, 24 736 trojúhelníků, 1K textury, 5,8 MB.
+- Bez hair particles (do GLB se neexportují), subsurf level 1.
+- Chybí samostatný krk/head/ear/jaw — hlava je `Bone004`.
+- Klipy: retarget našich `idle`, `walk`, `trot`, `run`, `jump_*`, `meow`,
+  `sit`, `scratch`; ground lock drží tlapky na zemi.
+
+**Alternativa Vuena**
+- 19 kostí, 4 226 vertů, 7 188 trojúhelníků, 2K textury, mrkání (`Lids`).
+- Ručně animované klipy; ocas má 2 kosti.
 
 **Procedurální (`?cat=procedural`)**
 - 5 658 vertů, 6 materiálů, tabby pattern v `COLOR_0`.
@@ -141,18 +157,18 @@ root
 
 ### Animace
 
-| klip | Vuena | procedurální | poznámka |
-|---|---|---|---|
-| `idle` | 2,0 s | 2,0 s | dýchání, váha, uši, ocas |
-| `walk` | 0,8 s | 0,9 s | laterální sekvence |
-| `trot` | 0,8 s | 0,62 s | u Vuena kopie walk ve vyšší frekvenci |
-| `run` | 0,53 s | 0,44 s | cval s letovou fází |
-| `jump_start` | 0,25 s | 0,16 s | sbalení a odraz |
-| `jump_air` | 0,63 s | 0,45 s | tuck → natažení na dopad |
-| `jump_land` | 0,42 s | 0,28 s | kontakt a sbalení |
-| `meow` | 1,6 s | 0,8 s | hlava vzhůru, tlama |
-| `sit` | 2,0 s | 1,6 s | sed s otáčením hlavy |
-| `scratch` | 1,2 s | 1,0 s | škrábání přední tlapou |
+| klip | výchozí (ginger) | Vuena | procedurální | poznámka |
+|---|---|---|---|---|
+| `idle` | 2,0 s | 2,0 s | 2,0 s | dýchání, váha, ocas |
+| `walk` | 0,9 s | 0,8 s | 0,9 s | laterální sekvence |
+| `trot` | 0,62 s | 0,8 s | 0,62 s | u Vuena kopie walk |
+| `run` | 0,44 s | 0,53 s | 0,44 s | cval s letovou fází |
+| `jump_start` | 0,16 s | 0,25 s | 0,16 s | sbalení a odraz |
+| `jump_air` | 0,45 s | 0,63 s | 0,45 s | tuck → dopad |
+| `jump_land` | 0,28 s | 0,42 s | 0,28 s | kontakt a sbalení |
+| `meow` | 0,8 s | 1,6 s | 0,8 s | hlava vzhůru |
+| `sit` | 1,6 s | 2,0 s | 1,6 s | sed |
+| `scratch` | 1,0 s | 1,2 s | 1,0 s | škrábání |
 
 Za běhu `CatAnimator` pouští `idle`/`walk`/`trot`/`run` **současně**: váhy se
 plynule mění podle rychlosti (`gaitWeights` v `src/game/cat/gait.ts`), všechny

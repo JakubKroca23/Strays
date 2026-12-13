@@ -1,23 +1,42 @@
 # Kočka — model, rig a animace
 
-Výchozí kočka ve hře je **ručně animovaný CC0 asset od Vuena**
-(`art/vendor/vuena/animal_cat.glb`, 19 kostí, 12 klipů, mrkání, 2K textury).
-`prepare_vuena.py` z něj dělá `public/models/cat.glb`:
+Výchozí kočka ve hře je **BlenderKit Ginger Cat (rigged with IK)**
+(`art/vendor/blenderkit`, autor Paweł Wałasiewicz, licence Royalty Free).
+Asset sám nemá animace; na jeho 32kostní rig retargetujeme našich 10 klipů.
+
+```bash
+# 1) retarget procedurálních klipů na ginger rig
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/retarget_ginger.py" -- \
+  "$PWD/art/import/ginger_cat.blend" "$PWD/public/models/cat_procedural.glb" \
+  "$PWD/art/import/ginger_animated.blend" \
+  idle walk trot run jump_start jump_air jump_land meow sit scratch
+
+# 2) export do GLB (bez hair particles, subsurf 1, 1K textury)
+flatpak run org.blender.Blender --background \
+  --python "$PWD/tools/blender/export_ginger.py" -- \
+  "$PWD/art/import/ginger_animated.blend" "$PWD/public/models/cat.glb"
+```
+
+Zdrojový `.blend` (81 MB) se necommituje; v `art/vendor/blenderkit` je GLB
+a postup stažení. Hair particles se do GLB neexportují (66 MB), textury se
+zmenšují na 1K.
+
+Alternativy:
+- `?cat=vuena` — ručně animovaná CC0 chibi kočka, `prepare_vuena.py`.
+- `?cat=procedural` — naše procedurální kočka, `build_cat.py` + `export_cat.py`.
+
+## Alternativa Vuena (CC0)
+
+`art/vendor/vuena/animal_cat.glb`, 19 kostí, 12 klipů, mrkání, 2K textury.
+`prepare_vuena.py` z ní dělá LOD0 s 10 klipy (call→meow, attack→scratch,
+rozdělený jump, trot = walk).
 
 ```bash
 flatpak run org.blender.Blender --background \
   --python "$PWD/tools/blender/prepare_vuena.py" -- \
-  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat.glb"
+  "$PWD/art/vendor/vuena/animal_cat.glb" "$PWD/public/models/cat_vuena.glb"
 ```
-
-Skript odstraní LOD1 a pomocnou kouli, přejmenuje `call` → `meow`,
-`attack` → `scratch`, rozdělí `jump` na `jump_start`/`jump_air`/`jump_land`
-a přidá `trot` jako kopii `walk`. Zdroj a licence jsou v `art/vendor/vuena/`.
-
-Procedurální kočka (`?cat=procedural`, 5 658 vertů, 27 kostí) se generuje
-skripty níže a exportuje do `public/models/cat_procedural.glb`.
-
----
 
 ## Procedurální kočka
 
