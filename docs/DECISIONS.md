@@ -4,6 +4,22 @@ Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
 ---
 
+## ADR-0011 — Veřejné repo a GitHub Pages, deploy přes Actions
+**Datum:** 2026-12-13
+**Kontext:** Hra je hotová a chce ji jít zahrát z odkazu. GitHub Pages na privátním repu vyžaduje placený plán; zdarma funguje jen pro veřejná repa.
+**Rozhodnutí:** Repo `JakubKroca23/Strays` je veřejné, `.github/workflows/deploy.yml` staví `npm ci && npm run build` a publikuje `dist` přes `actions/deploy-pages`. `vite base = './'`, takže build funguje i v podadresáři `/Strays/`.
+**Důsledky:** Hra běží na `https://jakubkroca23.github.io/Strays/` po každém pushi do `main`. Zdrojový kód je veřejný; návrat na privát znamená i vypnutí Pages.
+
+---
+
+## ADR-0010 — Statické meshe po materiálech, post-processing jen na high
+**Datum:** 2026-12-13
+**Kontext:** Level měl 194 draw callů (limit SPECu 150) a post-processing na integrovaných GPU nemá smysl.
+**Rozhodnutí:** Po sestavení levelu se všechny statické meshe sloučí po materiálech do jednoho meshe (`Level.mergeStaticMeshes`), dynamické bedny a světla zůstávají zvlášť. Bloom + SMAA + `OutputPass` se zapíná jen na `high`; `low` renderuje přímo do plátna. Spící dynamická tělesa se nesynchronizují.
+**Důsledky:** 194 → 55 draw callů, scéna zůstává editovatelná přes JSON (slučování je až po načtení). Post-processing se ladí jen na jednom místě (`src/core/post.ts`) a jde vypnout přes `?nopost=1`.
+
+---
+
 ## ADR-0009 — Plachta jako první brána učí interakci, bedny jsou dynamické
 **Datum:** 2026-12-13
 **Kontext:** M5 potřebuje mechaniky mňau, škrábání a tlačení. Hra nemá textový tutoriál a hráč musí sám přijít na to, že `E` něco dělá.

@@ -131,3 +131,31 @@
 - Pauza a nastavení (hlasitost, kvalita, citlivost) — chybí do M5.
 - Post-processing (bloom, SAO) a louže na dlažbě — M4/M6.
 - Mix zvuku (kroky vs. mňau vs. dialog) a QA checklist ze SPEC.
+
+## 2026-12-13 — Session 3: pauza, post-processing, QA a deploy
+
+**Hotovo**
+- Pauza a nastavení (`src/ui/menu.ts`, `src/core/settings.ts`): Esc nebo tlačítko „Pauza“, hlasitost, citlivost kamery, kvalita (projeví se po restartu), seznam ovládání. Nastavení v `strays.settings.v1`.
+- Post-processing (`src/core/post.ts`): UnrealBloom + SMAA + OutputPass na `high`, `low` renderuje přímo; `?nopost=1` pro srovnání.
+- Louže: prop `puddle` v levelu (10 kusů), sdílený materiál, sloučené do jednoho meshe.
+- Ambient: hnědý šum + nízký tón města, startuje s AudioContextem; ztišené kroky kvůli mixu.
+- Optimalizace: `Level.mergeStaticMeshes()` sloučí statické meshe po materiálech, 194 → 55 draw callů.
+- Plachta se ukládá (`tarpTorn`) a po reloadu se neobnoví; cíl respektuje checkpoint za plachtou.
+- `Loop`: frameDt se clampuje i zdola (první rAF mohl vrátit záporný čas).
+- Deploy: `.github/workflows/deploy.yml`, repo veřejné, GitHub Pages.
+- `docs/QA.md` s výsledky automatizovaného QA.
+
+**Ověřeno**
+- Brána: typecheck 0, build ok (1,91 MB gzip), vitest 24/24.
+- Playwright: pauza/pokračování, nastavení se ukládá, výhra a uložení času, checkpoint i plachta přežijí reload, 0 chyb v konzoli.
+- Výkon (low): 55 draw callů, 7 254 trojúhelníků, 10 louží v jednom meshi.
+
+**Zjištění**
+- Při pointer locku nejde klikat na HUD — pauzu na desktopu řeší Esc, tlačítko je pro dotyk. Tlačítko má `z-index: 31`, aby ho dotyková vrstva nepřekryla.
+- `#title-screen.hidden` nechávalo neviditelný `#play` klikatelný; doplněno `pointer-events: none` na potomka.
+- První snímek smyčky může mít záporný `dt` (rAF timestamp před `performance.now()`), což rozbilo měřený čas — clamp na 0.
+- SwiftShader v headless Chromiu je na měření fps nepoužitelný; výkon se měří jen draw cally a ručně na GPU.
+
+**Další krok**
+- Ruční QA na skutečném telefonu a gamepadu, změření fps na referenčním GPU.
+- Doladit mix podle poslechu, případně přidat víc ambientních vrstev.

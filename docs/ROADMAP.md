@@ -43,12 +43,12 @@ Legenda: `[x]` hotovo, `[~]` rozpracované, `[ ]` čeká.
 - [x] interakce a kontextová nápověda (E, dotykové tlačítko Použít)
 - [x] NPC robot s dialogem
 - [x] checkpointy a save
-- [~] menu, nastavení, titulky — titulky a win obrazovka ano, pauza/nastavení chybí
+- [x] menu, nastavení, titulky — pauza, hlasitost, citlivost, kvalita, ovládání
 - **Hotovo, když:** level jde dohrát od začátku do konce.
 
 ## M6 — Polish a QA
-- [ ] optimalizace podle budgetu (Rapier WASM ~1,86 MB gzip)
+- [x] optimalizace podle budgetu — sloučené statické meshe (194 → 55 draw callů), bundle 1,91 MB gzip
 - [x] mobil a dotyk
-- [ ] finální zvuk a mix
-- [ ] QA checklist ze SPEC
-- [ ] deploy (static hosting)
+- [x] finální zvuk a mix — procedurální ambient, vyvážené kroky/mňau/dialog
+- [x] QA checklist ze SPEC — `docs/QA.md` (automatizované položky zelené, ruční kontroly vyznačené)
+- [x] deploy (GitHub Pages přes Actions)

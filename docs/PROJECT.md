@@ -8,7 +8,7 @@
 | 3D | Three.js (r18x) | nejlepší poměr síla/velikost pro web |
 | fyzika | Rapier 3D (WASM, compat) | kinematický character controller, stabilní |
 | kamera kolize | three-mesh-bvh | rychlé raycasty proti levelu |
-| post-processing | zatím žádný — ACES tone mapping + FogExp2 | bloom/SAO/SMAA až v M6 |
+| post-processing | EffectComposer: UnrealBloom + SMAA + OutputPass (jen `high`) | neonový glow a čisté hrany |
 | testy | Vitest | čistá logika bez WebGL |
 | UI | DOM overlay + CSS | žádný framework v herní smyčce |
 
@@ -23,7 +23,9 @@ src/
     input.ts           klávesnice, myš, gamepad, dotyk
     touch.ts           plovoucí joystick a tlačítka (Skok/Běh/Použít/Mňau)
     quality.ts         odhad GPU → tier low/high
-    audio.ts           WebAudio, procedurální zvuky
+    settings.ts        hlasitost, citlivost, kvalita (localStorage)
+    post.ts            bloom + SMAA + OutputPass na high
+    audio.ts           WebAudio, procedurální zvuky a ambient
     save.ts            localStorage, verze schématu
     math.ts            čisté pomocné funkce (testované)
     debug.ts           dev overlay, jen v DEV
@@ -44,6 +46,7 @@ src/
       vendor.ts        robotí prodavač s dialogem a reakcí na mňau
   ui/
     hud.ts             titulky, cíl, nápověda, dialog
+    menu.ts            pauza, nastavení, ovládání
     i18n/cs.ts         všechny texty hry pod klíči
 levels/
   night-market.json    deklarativní level (boxy, props, NPC, plachta, checkpointy)
@@ -51,8 +54,9 @@ public/
   models/cat.glb       export z Blenderu
 art/blender/           zdrojové .blend soubory
 tools/blender/         skripty pro rig a export
+.github/workflows/     deploy na GitHub Pages
 tests/                 vitest
-docs/                  dokumentace a paměť
+docs/                  dokumentace a paměť (QA v docs/QA.md)
 ```
 
 ## Příkazy
@@ -115,28 +119,29 @@ root
 
 ## Výkon
 
-- Frustum culling + instancing pro opakované props (bedny, lahve, cihly).
-- Stíny: jedna směrová lampa se shadow map 2048, statické objekty `castShadow` jen v okolí hráče.
-- Post-processing: SAO vypnuté na nízké kvalitě, bloom v polovičním rozlišení.
-- Textury: max 1024², KTX2 jen když to bude potřeba.
+- Statické boxy a props se po načtení sloučí po materiálech do jednoho meshe (`Level.mergeStaticMeshes`): 194 → 55 draw callů.
+- Dynamické bedny zůstávají samostatné; spící tělesa se nesynchronizují každý snímek.
+- Stíny: jedna směrová lampa, která následuje hráče; mapa 1024/2048 podle tieru.
+- Post-processing jen na `high`; `low` renderuje přímo do plátna.
+- Scéna má ~7,3 tisíce trojúhelníků (limit SPECu 300 tisíc), model kočky 1 079 vertů.
 
 ## Ladění
 
 - `?debug=1` zapne overlay: fps, draw calls, tri, pozice, stav kontroleru.
-- `?quality=low|high` vynutí kvalitu (jinak se odhadne z názvu GPU; integrované grafiky → low).
+- `?quality=low|high` vynutí kvalitu (před uloženým nastavením i odhadem z GPU).
+- `?nopost=1` vypne post-processing i na `high` (srovnání a měření).
 - `?autoplay=1` spustí hru bez titulní obrazovky (pro screenshoty a testy).
 - `?cam=<yaw>&pitch=<pitch>` nastaví úhel kamery, `?fwd=1` podrží W. Slouží k reprodukovatelným screenshotům.
-- `window.__strays` v DEV zpřístupní scénu, hráče, audio a částice pro konzoli.
+- `window.__strays` v DEV zpřístupní scénu, hráče, audio, interakce, menu a nastavení pro konzoli.
 
 ## Kvalitativní tiery
 
 | | low | high |
 |---|---|---|
-| pixel ratio | max 1 | max 2 |
-| shadow mapa | 1024, rozsah 26 m | 2048, rozsah 36 m |
-| IBL (RoomEnvironment) | vypnuto | zapnuto |
-| hemi light | 1,05 | 0,85 |
+| pixel ratio | max 1,5 | max 2 |
+| shadow mapa | 1024, rozsah 24 m | 2048, rozsah 34 m |
+| post-processing | žádný | bloom + SMAA + OutputPass |
 
 ## Zvuk
 
-Procedurální WebAudio (`src/core/audio.ts`) — žádné audio soubory. Kroky (filtrovaný šum + tělo), dopad (sine sweep + šum), mňau (saw s formanty). Startuje se až po kliknutí na Hrát kvůli autoplay policy.
+Procedurální WebAudio (`src/core/audio.ts`) — žádné audio soubory. Kroky (filtrovaný šum + tělo), dopad (sine sweep + šum), mňau (saw s formanty), drápky (šum s rostoucím filtrem) a tichý ambient (hnědý šum + nízký tón města). Startuje se až po kliknutí na Hrát kvůli autoplay policy.

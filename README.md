@@ -2,9 +2,11 @@
 
 Webová 3D hra o zatoulané kočce. Stylizovaný neon, třetí osoba, jeden ucelený level.
 
-**Stav:** vývoj (M5 — interakce, NPC, mechaniky)
+**Hrát:** https://jakubkroca23.github.io/Strays/
+**Stav:** hratelná verze (M6 — polish, QA a deploy)
 **Stack:** Vite + TypeScript + Three.js + Rapier
 **Jazyk hry:** čeština
+**Ovládání:** WASD pohyb · myš kamera · Space skok · Shift běh · E interakce · Q mňau · Esc pauza
 
 ## Rychlý start
 
