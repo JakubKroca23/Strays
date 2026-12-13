@@ -398,7 +398,8 @@ async function main(): Promise<void> {
       for (const vendor of vendors) vendor.update(dt, scratchPos.x, scratchPos.z)
 
       const steps = animator?.pollFootsteps() ?? 0
-      for (let i = 0; i < steps; i++) audio.footstep(clamp(cat.speed / 7, 0.3, 1))
+      // max 1 krok za frame — stack z lag frameů zněl jako smyčka
+      if (steps > 0) audio.footstep(clamp(cat.speed / CAT.speed.sprint, 0, 1))
 
       dust.update(dt)
 

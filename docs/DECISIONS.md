@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0020 — Tišší přirozené kroky
+**Datum:** 2026-12-13
+**Kontext:** Po napojení ElevenLabs klipů (ADR-0016) byly kroky hlasité a nepřirozené: špičky ~ −7 dBFS jako mňau, klipy ~0,5 s s předšumem se při běhu překrývaly do smyčky, rate jitter byl skoro nulový a lag frame mohl spustit až 3 kroky najednou.
+**Rozhodnutí:** Nové tišší one-shoty stone/metal/wood z `eleven_text_to_sound_v3` (flow `jVE9MPo5Nv3CaLPv4hHY`), oříznuté na krátký došlap a srovnané na ~ −16 dBFS. Gain kroků je výrazně pod meowem i ambientem; intenzita má měkký rozsah; rate má jemný jitter; přehrání má krátký fade a strop délky; za frame hraje nejvýš jeden krok. Povrchy `stone` / `metal` / `wood` zůstávají.
+**Důsledky:** Kroky jsou slyšet jako jemné tlapky, ne jako boty. Mňau, dopad a ambient si drží původní klipy a hlasitost. Bez detekce materiálu z levelu zůstává default `stone` a `metal` u checkpointu.
+**Souvisí:** ADR-0016, `docs/ASSETS.md`.
+
+---
+
 ## ADR-0019 — Level je venkovní okraj města
 **Datum:** 2026-12-13
 **Kontext:** Jakub chce prostředí venku, na okraji města, a realističtější než neonová ulička. Původní SPEC popisoval jeden noční trh (ulička, trh, střechy).
