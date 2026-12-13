@@ -254,6 +254,20 @@
 - `npm run typecheck`, `npm run build`, `npx vitest run` (34 testů, včetně `stickAxes`).
 - Headless Chrome, `?touch=1&autoplay=1`, viewport 390×844 a 430×932. Klepnutí na Hrát přes dotykovou vrstvu pořád dojde (vrstva je skrytá, dokud hra neběží).
 
+## 2026-12-13 — Session 8: zvuk z ElevenLabs
+
+**Hotovo**
+- Devět klipů v `public/audio/`: mňau, krok kámen/plech/dřevo, dopad, drápky, posun bedny, UI klik, smyčka soumraku na kraji města. Model `eleven_text_to_sound_v3`, první take z každé generace. Špičky one-shotů srovnané gainem na cca −10 dBFS.
+- `AudioEngine` už nesyntetizuje. Stejné háky: kroky podle vzdálenosti a povrchu, dopad, mňau na Q, drápky. Nově rozjezd dynamické bedny a klik tlačítek pauzy.
+- Dialog zůstává text. Titulka a dotykový HUD beze změny.
+
+**Ověřeno**
+- Soubory jsou mp3, one-shoty 4–12 kB, ambient 84 kB, špičky one-shotů cca −10 dBFS.
+- Brána: typecheck 0, build bez chyb, vitest 31/31.
+
+**Další krok**
+- Poslechnout mix ve hře (kámen vs. plech, hlasitost ambientu pod kroky).
+
 ## 2026-12-13 — Session 10: realističtější pohyb ginger kočky
 
 **Proč**
