@@ -21,7 +21,7 @@ src/
     config.ts          všechny konstanty a barvy
     loop.ts            fixní krok 1/60 + interpolace
     input.ts           klávesnice, myš, gamepad, dotyk
-    touch.ts           plovoucí páčka, zóna kamery, ikony skok/běh/použít/mňau
+    touch.ts           palcová zóna + páčka, zóna kamery, mřížka skok/běh/použít/mňau
     quality.ts         odhad GPU → tier low/high
     settings.ts        hlasitost, citlivost, kvalita (localStorage)
     post.ts            bloom + SMAA + OutputPass na high

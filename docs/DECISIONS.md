@@ -2,6 +2,15 @@
 
 Formát: ADR (rozhodnutí, kontext, důsledky). Nejnovější nahoře.
 
+## ADR-0023 — Dotykové ovládání v2: palcové zóny bez vějíře
+**Datum:** 2026-12-13
+**Kontext:** V1 (ADR-0015) mělo čárkovaný klidový kroužek a vějíř různě velkých ikon. Působilo to amatérsky a nepřehledně.
+**Rozhodnutí:** Levý palec má měkkou skleněnou zónu s klidovým knoflíkem (bez čárek) a plovoucí páčkou. Pravý palec má čistou mřížku 2×2 v jemném panelu: mňau | běh / použít | skok (největší, akcent `neonAlt`). Stejné akce a chování (skok držet, běh přepínač). Barvy z CSS proměnných odpovídajících `COLORS`. Vrstva dál jen při `pointer: coarse`, `maxTouchPoints` nebo `?touch=1`.
+**Důsledky:** Hierarchie je čitelná z layoutu, ne z náhodných průměrů. ADR-0015 zůstává pro smysl akcí; vizuál a uspořádání přebírá toto rozhodnutí.
+**Souvisí:** ADR-0015.
+
+---
+
 ## ADR-0022 — NPC kočky jako přebarvené klony ginger modelu
 **Datum:** 2026-12-13
 **Kontext:** Jakub chce v okraji města další kočky v jiných barvách než hráčova ginger. Nesmí rozbít rozpočet (150 draw callů / 300k tris), cestu ani výhru, a nesmí sahat do audio / touch HUD / shader PRů.

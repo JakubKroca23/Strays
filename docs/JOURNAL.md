@@ -295,6 +295,19 @@
 **Další krok**
 - Když bude po ruce `.blend` s constraints, srovnat pečené IK s Blender IK. Případně ruční došlap, až půjde prodloužit krok bez roztržení ramene.
 
+## 2026-12-13 — Session 14: dotykové ovládání v2
+
+**Proč**
+- V1 (ADR-0015) mělo čárkovaný klidový kroužek a vějíř ikon — působilo amatérsky.
+
+**Hotovo**
+- Měkká palcová zóna vlevo (klidový knoflík, bez čárek) + plovoucí páčka.
+- Pravá mřížka 2×2 v jemném panelu: mňau | běh / použít | skok. Stejné akce a chování.
+- ADR-0023. Screenshoty `media/mobile-controls-v2/` (390 a 430).
+
+**Ověřeno**
+- `npm run typecheck`, `npm run build`, `npx vitest run`.
+
 ## 2026-12-13 — Session 13: NPC kočky v barvách
 
 **Hotovo**
